@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — local candidate, unreleased
+## 0.1.0 — unreleased
 
 - The public API, result keys, error codes and messages, CLI flags and output are all in English (for example `toWgs84`, `fromWgs84`, `GeodesyError`, `accuracyM`, `warnings`).
 - Renamed the package to `@akal-labs/morocco-crs` and the CLI to `morocco-crs`.

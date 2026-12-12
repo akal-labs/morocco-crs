@@ -12,7 +12,7 @@ node examples/conversion.mjs
 node bin/morocco-crs.js --inverse auto -6 33.5 --json
 ```
 
-Node.js 20 ou version ultérieure ; la CI cible Node.js 22 et 24 LTS. Cette copie est une candidate locale, non publiée sur npm. Le paquet est marqué privé pour empêcher une publication accidentelle. Pour construire la démo hors ligne, lancez `npm run demo` puis ouvrez `demo/index.html` localement.
+Node.js 20 ou plus. La CI tourne sur Node.js 22 et 24. Publication npm à venir. `npm run demo` construit une démo autonome, hors ligne, dans `demo/index.html`.
 
 ## Zones Lambert
 

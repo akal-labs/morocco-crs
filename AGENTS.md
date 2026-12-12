@@ -1,6 +1,6 @@
 # How an AI assistant should use morocco-crs
 
-Use named ESM imports from `@akal-labs/morocco-crs`. The examples below assume the package is available to the project. It is currently a private local candidate, not on the npm registry. To use it from another local Node project, run `npm install /path/to/morocco-crs`. From the library checkout itself, Node also supports the package's self-reference by name. In a native browser `<script type="module">` without a bundler or import map, import by URL from `./src/index.js` instead.
+Use named ESM imports from `@akal-labs/morocco-crs`. Until the npm release, install from a checkout: `npm install /path/to/morocco-crs`. In a browser `<script type="module">` without a bundler or import map, import `./src/index.js` by URL.
 
 ## 1. Convert Lambert Morocco to GPS (WGS 84)
 
