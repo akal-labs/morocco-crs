@@ -1,44 +1,44 @@
 import {
-  EMPRISE_EPSG_1166, EMPRISE_MAROC, ErreurGeodesie, LIMITES_ZONES,
-  MERCHICH_GEOGRAPHIQUE, PRECISION_EPSG_1166_M, TRANSLATION_MERCHICH_WGS84,
-  WGS84, ZONES, ZONES_UTM, depuisUtm, depuisWgs84, enregistrer, formaterDms,
-  formaterPosition, lireDms, merchichVersWgs84, trouverZone, versUtm, versWgs84,
-  wgs84VersMerchich, zoneLambert
+  EPSG_1166_EXTENT, MOROCCO_EXTENT, GeodesyError, ZONE_BOUNDS,
+  MERCHICH_GEOGRAPHIC, EPSG_1166_ACCURACY_M, MERCHICH_WGS84_SHIFT,
+  WGS84, ZONES, UTM_ZONES, fromUtm, fromWgs84, register, formatDms,
+  formatPosition, parseDms, merchichToWgs84, findZone, toUtm, toWgs84,
+  wgs84ToMerchich, lambertZone
 } from '@akal-labs/morocco-crs'
-import type { CodeErreur, CodeLambert, CodeUtm, FuseauUtm, IdentifiantZone, Qualite } from '@akal-labs/morocco-crs'
+import type { ErrorCode, LambertCode, UtmCode, UtmZone, ZoneIdentifier, Quality } from '@akal-labs/morocco-crs'
 
-const lon = lireDms('5 24 0 W', 'lon')
-const lat = lireDms('33 18 0 N', 'lat')
-const zone: IdentifiantZone = trouverZone('ii').code
-const lambert = depuisWgs84(lon, lat, zone)
-const codeLambert: CodeLambert = zoneLambert(lon, lat).code
-const gps = versWgs84(lambert.x, lambert.y, codeLambert)
-const utm = versUtm(gps.lon, gps.lat, ZONES_UTM[2])
-const codeUtm: CodeUtm = utm.code
-const fuseau: FuseauUtm = utm.fuseau
-const depuis = depuisUtm(utm.est, utm.nord, fuseau)
-const merchich = wgs84VersMerchich(depuis.lon, depuis.lat)
-const retour: Qualite = merchichVersWgs84(merchich.lon, merchich.lat)
-const garantie: false = retour.precisionGarantie
-const texte: string = formaterPosition(depuis, { decimales: 3 })
-const dms: string = formaterDms(depuis.lon, 'lon', { hemisphere: false })
-const erreur: CodeErreur = new ErreurGeodesie('HORS_MAROC', 'exemple').code
+const lon = parseDms('5 24 0 W', 'lon')
+const lat = parseDms('33 18 0 N', 'lat')
+const zone: ZoneIdentifier = findZone('ii').code
+const lambert = fromWgs84(lon, lat, zone)
+const lambertCode: LambertCode = lambertZone(lon, lat).code
+const gps = toWgs84(lambert.x, lambert.y, lambertCode)
+const utm = toUtm(gps.lon, gps.lat, UTM_ZONES[2])
+const utmCode: UtmCode = utm.code
+const utmZone: UtmZone = utm.zone
+const back = fromUtm(utm.easting, utm.northing, utmZone)
+const merchich = wgs84ToMerchich(back.lon, back.lat)
+const roundTrip: Quality = merchichToWgs84(merchich.lon, merchich.lat)
+const guaranteed: false = roundTrip.accuracyGuaranteed
+const text: string = formatPosition(back, { decimals: 3 })
+const dms: string = formatDms(back.lon, 'lon', { hemisphere: false })
+const errorCode: ErrorCode = new GeodesyError('OUTSIDE_MOROCCO', 'example').code
 
 // A callable registrar retains its additional methods and call signatures.
 const client = Object.assign((code: string) => code, {
   defs(_code: string, _definition: string) {}, version: 'example'
 })
-const conversion: string = enregistrer(client)('EPSG:26191')
-const version: string = enregistrer(client).version
+const conversion: string = register(client)('EPSG:26191')
+const version: string = register(client).version
 
-void [codeUtm, garantie, texte, dms, erreur, conversion, version, ZONES, WGS84, EMPRISE_MAROC,
-  EMPRISE_EPSG_1166, LIMITES_ZONES, MERCHICH_GEOGRAPHIQUE, PRECISION_EPSG_1166_M, TRANSLATION_MERCHICH_WGS84]
+void [utmCode, guaranteed, text, dms, errorCode, conversion, version, ZONES, WGS84, MOROCCO_EXTENT,
+  EPSG_1166_EXTENT, ZONE_BOUNDS, MERCHICH_GEOGRAPHIC, EPSG_1166_ACCURACY_M, MERCHICH_WGS84_SHIFT]
 
 // @ts-expect-error The source Lambert zone is required.
-versWgs84(500000, 300000)
+toWgs84(500000, 300000)
 // @ts-expect-error Only northern zones 28–30 are supported.
-versUtm(lon, lat, 31)
+toUtm(lon, lat, 31)
 // @ts-expect-error Numeric arguments are not parsed implicitly.
-depuisUtm('500000', 3000000, 29)
+fromUtm('500000', 3000000, 29)
 // @ts-expect-error The registrar needs a defs method.
-enregistrer({})
+register({})

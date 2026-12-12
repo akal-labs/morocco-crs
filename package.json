@@ -27,12 +27,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "pretest": "node scripts/construire-llms.mjs --check && npm run demo",
+    "pretest": "node scripts/build-llms.mjs --check && npm run demo",
     "test": "node --test",
-    "bench": "node bench/verifier-proj.mjs",
-    "fixture": "node scripts/generer-fixture.mjs",
-    "demo": "node scripts/construire-demo.mjs",
-    "docs:llms": "node scripts/construire-llms.mjs"
+    "bench": "node bench/verify-proj.mjs",
+    "fixture": "node scripts/generate-fixture.mjs",
+    "demo": "node scripts/build-demo.mjs",
+    "docs:llms": "node scripts/build-llms.mjs"
   },
   "license": "MIT",
   "author": "Amnay"

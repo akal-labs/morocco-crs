@@ -1,37 +1,37 @@
 /** Morocco Lambert zone number (I–IV). */
-export type ZoneLambert = 1 | 2 | 3 | 4
+export type LambertZone = 1 | 2 | 3 | 4
 
 /** Supported projected Merchich CRS codes. EPSG:26193 is not supported. */
-export type CodeLambert = `EPSG:${26191 | 26192 | 26194 | 26195}`
+export type LambertCode = `EPSG:${26191 | 26192 | 26194 | 26195}`
 
 /**
  * Zone number, Roman numeral (case-insensitive), EPSG number or string such as `'EPSG:26191'`.
  * Dynamic numbers and strings are validated at runtime. `'auto'` is not a valid API identifier.
  */
-export type IdentifiantZone = ZoneLambert | 'I' | 'II' | 'III' | 'IV' | 26191 | 26192 | 26194 | 26195 | CodeLambert | (string & {}) | (number & {})
+export type ZoneIdentifier = LambertZone | 'I' | 'II' | 'III' | 'IV' | 26191 | 26192 | 26194 | 26195 | LambertCode | (string & {}) | (number & {})
 
 /** Supported northern WGS 84 UTM zones; not Lambert zone numbers. */
-export type FuseauUtm = 28 | 29 | 30
+export type UtmZone = 28 | 29 | 30
 /** EPSG codes for WGS 84 UTM 28N–30N. */
-export type CodeUtm = `EPSG:326${FuseauUtm}`
+export type UtmCode = `EPSG:326${UtmZone}`
 
 /** Machine-readable errors: invalid input, outside coverage, unknown zone, or invalid DMS. */
-export type CodeErreur = 'ENTREE_INVALIDE' | 'HORS_MAROC' | 'ZONE_INCONNUE' | 'DMS_INVALIDE'
+export type ErrorCode = 'INVALID_INPUT' | 'OUTSIDE_MOROCCO' | 'UNKNOWN_ZONE' | 'INVALID_DMS'
 
-/** Input or coverage error. Use `code`, not the French message, for programmatic handling. */
-export class ErreurGeodesie extends Error {
-  readonly name: 'ErreurGeodesie'
-  readonly code: CodeErreur
-  constructor(code: CodeErreur, message: string)
+/** Input or coverage error. Use `code`, not the message text, for programmatic handling. */
+export class GeodesyError extends Error {
+  readonly name: 'GeodesyError'
+  readonly code: ErrorCode
+  constructor(code: ErrorCode, message: string)
 }
 
 /** Lambert zone definition on the Merchich datum. */
-export interface DefinitionZone {
-  readonly zone: ZoneLambert
-  readonly code: CodeLambert
-  readonly nom: string
+export interface ZoneDefinition {
+  readonly zone: LambertZone
+  readonly code: LambertCode
+  readonly name: string
   /** Latitude of origin and the single standard parallel, in decimal degrees. */
-  readonly latOrigine: number
+  readonly latOrigin: number
   /** Unitless scale factor at the latitude of origin. */
   readonly k0: number
   /** False easting, in metres. */
@@ -43,7 +43,7 @@ export interface DefinitionZone {
 }
 
 /** Rectangular geographic bounds in signed decimal degrees, not a territorial boundary. */
-export interface Emprise {
+export interface Extent {
   readonly lonMin: number
   readonly lonMax: number
   readonly latMin: number
@@ -51,212 +51,212 @@ export interface Emprise {
 }
 
 /** Transformation metadata; no measurement or guarantee of field accuracy. */
-export interface Qualite {
+export interface Quality {
   /** Nominal EPSG value in metres. Not applicable outside the published area. */
-  precisionM: 7
+  accuracyM: 7
   /** Always `false`, including within the published area. */
-  precisionGarantie: false
-  sourcePrecision: 'EPSG:1166'
+  accuracyGuaranteed: false
+  accuracySource: 'EPSG:1166'
   /** The WGS 84 position is outside the published EPSG:1166 bounds. */
-  horsEmprise: boolean
+  outsideExtent: boolean
   /** Human-readable warnings about extrapolation or atypical Lambert latitudes. */
-  avertissements: string[]
+  warnings: string[]
 }
 
 /** Geographic coordinates in signed decimal degrees (west and south are negative). */
-export interface PositionGeographique {
+export interface GeographicPosition {
   lon: number
   lat: number
 }
 
 /** WGS 84 position with the source Lambert zone and transformation metadata. */
-export interface ResultatWgs84 extends ResultatGeographique {
-  zone: ZoneLambert
-  code: CodeLambert
+export interface Wgs84Result extends GeographicResult {
+  zone: LambertZone
+  code: LambertCode
 }
 
 /** Merchich Lambert coordinates and the target zone. */
-export interface ResultatLambert extends Qualite {
+export interface LambertResult extends Quality {
   /** Easting in metres. */
   x: number
   /** Northing in metres. */
   y: number
-  zone: ZoneLambert
-  code: CodeLambert
+  zone: LambertZone
+  code: LambertCode
 }
 
 /** Geographic Merchich or WGS 84 position with transformation metadata. */
-export interface ResultatGeographique extends PositionGeographique, Qualite {}
+export interface GeographicResult extends GeographicPosition, Quality {}
 
 /** WGS 84 northern UTM coordinates. No datum transformation metadata is needed. */
-export interface ResultatUtm {
+export interface UtmResult {
   /** Easting in metres. */
-  est: number
+  easting: number
   /** Northing in metres. */
-  nord: number
-  fuseau: FuseauUtm
+  northing: number
+  zone: UtmZone
   hemisphere: 'N'
-  code: CodeUtm
+  code: UtmCode
 }
 
 /** WGS 84 position with the source UTM zone. */
-export interface ResultatDepuisUtm extends PositionGeographique {
-  fuseau: FuseauUtm
+export interface FromUtmResult extends GeographicPosition {
+  zone: UtmZone
   hemisphere: 'N'
-  code: CodeUtm
+  code: UtmCode
 }
 
 /** Automatically selected Lambert zone and provenance of the latitude rule. */
-export interface ChoixZoneLambert {
-  zone: ZoneLambert
-  code: CodeLambert
-  nom: string
+export interface ChoixLambertZone {
+  zone: LambertZone
+  code: LambertCode
+  name: string
   source: string
 }
 
 /** The four frozen Lambert definitions, in zone order I–IV. */
-export const ZONES: readonly [DefinitionZone, DefinitionZone, DefinitionZone, DefinitionZone]
+export const ZONES: readonly [ZoneDefinition, ZoneDefinition, ZoneDefinition, ZoneDefinition]
 /** Supported northern UTM zone numbers. */
-export const ZONES_UTM: readonly [28, 29, 30]
+export const UTM_ZONES: readonly [28, 29, 30]
 /** PROJ-style geographic Merchich (Greenwich) definition. */
-export const MERCHICH_GEOGRAPHIQUE: { readonly code: 'EPSG:4261'; readonly nom: 'Merchich'; readonly definition: string }
+export const MERCHICH_GEOGRAPHIC: { readonly code: 'EPSG:4261'; readonly name: 'Merchich'; readonly definition: string }
 /** PROJ-style geographic WGS 84 definition. */
 export const WGS84: '+proj=longlat +datum=WGS84 +no_defs'
 /** Geocentric Merchich → WGS 84 translations in metres (EPSG:1166). */
-export const TRANSLATION_MERCHICH_WGS84: { readonly dx: 31; readonly dy: 146; readonly dz: 47 }
+export const MERCHICH_WGS84_SHIFT: { readonly dx: 31; readonly dy: 146; readonly dz: 47 }
 /** Nominal transformation metadata, not field accuracy. */
-export const PRECISION_EPSG_1166_M: 7
+export const EPSG_1166_ACCURACY_M: 7
 /** Nominal plausibility rectangle; coordinate validation allows a 0.05° margin. */
-export const EMPRISE_MAROC: Emprise
+export const MOROCCO_EXTENT: Extent
 /** Published bounds of the datum transformation; outside these it is extrapolated. */
-export const EMPRISE_EPSG_1166: Emprise
+export const EPSG_1166_EXTENT: Extent
 /** Automatic latitude cutoffs in degrees north. The II/III cutoff is conventional. */
-export const LIMITES_ZONES: { readonly nord1_2: 31.5; readonly nord2_3: 27.9; readonly nord3_4: 24.3 }
+export const ZONE_BOUNDS: { readonly zone1_2: 31.5; readonly zone2_3: 27.9; readonly zone3_4: 24.3 }
 
 /**
  * Register the four Lambert zones, EPSG:4261 and UTM 28N–30N in a caller-supplied proj4 instance.
  * Mutates that instance's registry and returns the same instance. No proj4 package is required by this library.
  * @example
  * // Given your existing proj4 instance:
- * const xy = enregistrer(proj4)('EPSG:4326', 'EPSG:26191', [-6, 33.5]);
+ * const xy = register(proj4)('EPSG:4326', 'EPSG:26191', [-6, 33.5]);
  */
-export function enregistrer<T extends { defs(code: string, definition: string): unknown }>(proj4: T): T
+export function register<T extends { defs(code: string, definition: string): unknown }>(proj4: T): T
 
 /**
  * Look up a Lambert zone by number, Roman numeral or EPSG code.
- * @throws {ErreurGeodesie} `ZONE_INCONNUE` for an unsupported identifier.
+ * @throws {GeodesyError} `UNKNOWN_ZONE` for an unsupported identifier.
  * @example
- * trouverZone('epsg:26192').nom; // 'Merchich / Sud Maroc'
+ * findZone('epsg:26192').name; // 'Merchich / Sud Maroc'
  */
-export function trouverZone(identifiant: IdentifiantZone): DefinitionZone
+export function findZone(identifier: ZoneIdentifier): ZoneDefinition
 
 /**
- * Choose a Lambert zone by WGS 84 latitude using `LIMITES_ZONES`.
+ * Choose a Lambert zone by WGS 84 latitude using `ZONE_BOUNDS`.
  * @param lon WGS 84 longitude in decimal degrees.
  * @param lat WGS 84 latitude in decimal degrees.
- * @throws {ErreurGeodesie} For invalid or out-of-bounds coordinates.
+ * @throws {GeodesyError} For invalid or out-of-bounds coordinates.
  * @example
- * zoneLambert(-6, 33.5).code; // 'EPSG:26191'
+ * lambertZone(-6, 33.5).code; // 'EPSG:26191'
  */
-export function zoneLambert(lon: number, lat: number): ChoixZoneLambert
+export function lambertZone(lon: number, lat: number): ChoixLambertZone
 
 /**
  * Convert Merchich Lambert to WGS 84 longitude and latitude in decimal degrees.
  * @param x Source easting in metres.
  * @param y Source northing in metres.
  * @param zone Known source Lambert zone; it cannot be inferred from x/y.
- * @throws {ErreurGeodesie} For invalid coordinates, unknown zone or an out-of-bounds result.
+ * @throws {GeodesyError} For invalid coordinates, unknown zone or an out-of-bounds result.
  * @example
- * const { lon, lat } = versWgs84(500000, 300000, 'EPSG:26191');
+ * const { lon, lat } = toWgs84(500000, 300000, 'EPSG:26191');
  */
-export function versWgs84(x: number, y: number, zone: IdentifiantZone): ResultatWgs84
+export function toWgs84(x: number, y: number, zone: ZoneIdentifier): Wgs84Result
 
 /**
  * Convert WGS 84 to Merchich Lambert easting and northing in metres.
  * @param lon WGS 84 longitude in decimal degrees.
  * @param lat WGS 84 latitude in decimal degrees.
  * @param zone Target Lambert zone; omit to choose by latitude.
- * @throws {ErreurGeodesie} For invalid or out-of-bounds coordinates, or an unknown zone.
+ * @throws {GeodesyError} For invalid or out-of-bounds coordinates, or an unknown zone.
  * @example
- * const { x, y, code } = depuisWgs84(-6, 33.5, 'I');
+ * const { x, y, code } = fromWgs84(-6, 33.5, 'I');
  */
-export function depuisWgs84(lon: number, lat: number, zone?: IdentifiantZone): ResultatLambert
+export function fromWgs84(lon: number, lat: number, zone?: ZoneIdentifier): LambertResult
 
 /**
  * Convert geographic Merchich (EPSG:4261) to WGS 84.
  * @param lon Merchich longitude from Greenwich in decimal degrees.
  * @param lat Merchich latitude in decimal degrees.
- * @throws {ErreurGeodesie} For invalid or out-of-bounds inputs.
+ * @throws {GeodesyError} For invalid or out-of-bounds inputs.
  * @example
- * const gps = merchichVersWgs84(-5.4, 33.3);
+ * const gps = merchichToWgs84(-5.4, 33.3);
  */
-export function merchichVersWgs84(lon: number, lat: number): ResultatGeographique
+export function merchichToWgs84(lon: number, lat: number): GeographicResult
 
 /**
  * Convert WGS 84 to geographic Merchich (EPSG:4261), not to Lambert.
  * @param lon WGS 84 longitude in decimal degrees.
  * @param lat WGS 84 latitude in decimal degrees.
- * @throws {ErreurGeodesie} For invalid or out-of-bounds inputs.
+ * @throws {GeodesyError} For invalid or out-of-bounds inputs.
  * @example
- * const merchich = wgs84VersMerchich(-6, 33.5);
+ * const merchich = wgs84ToMerchich(-6, 33.5);
  */
-export function wgs84VersMerchich(lon: number, lat: number): ResultatGeographique
+export function wgs84ToMerchich(lon: number, lat: number): GeographicResult
 
 /**
  * Convert WGS 84 to northern WGS 84 UTM easting and northing in metres.
  * @param lon WGS 84 longitude in decimal degrees.
  * @param lat WGS 84 latitude in decimal degrees.
- * @param fuseau One of 28, 29, 30; omit to choose by longitude.
- * @throws {ErreurGeodesie} For invalid or out-of-bounds inputs, or an unsupported zone.
+ * @param zone One of 28, 29, 30; omit to choose by longitude.
+ * @throws {GeodesyError} For invalid or out-of-bounds inputs, or an unsupported zone.
  * @example
- * versUtm(-6, 33.5).code; // 'EPSG:32630'
+ * toUtm(-6, 33.5).code; // 'EPSG:32630'
  */
-export function versUtm(lon: number, lat: number, fuseau?: FuseauUtm): ResultatUtm
+export function toUtm(lon: number, lat: number, zone?: UtmZone): UtmResult
 
 /**
  * Convert northern WGS 84 UTM to WGS 84 longitude and latitude in decimal degrees.
- * @param est Source easting in metres.
- * @param nord Source northing in metres.
- * @param fuseau Known source UTM zone, as a number (28, 29 or 30).
- * @throws {ErreurGeodesie} For invalid coordinates, unsupported zone or an out-of-bounds result.
+ * @param easting Source easting in metres.
+ * @param northing Source northing in metres.
+ * @param zone Known source UTM zone, as a number (28, 29 or 30).
+ * @throws {GeodesyError} For invalid coordinates, unsupported zone or an out-of-bounds result.
  * @example
- * const u = versUtm(-6, 33.5);
- * const { lon, lat } = depuisUtm(u.est, u.nord, u.fuseau);
+ * const u = toUtm(-6, 33.5);
+ * const { lon, lat } = fromUtm(u.easting, u.northing, u.zone);
  */
-export function depuisUtm(est: number, nord: number, fuseau: FuseauUtm): ResultatDepuisUtm
+export function fromUtm(easting: number, northing: number, zone: UtmZone): FromUtmResult
 
 /** Seconds precision and hemisphere style for DMS formatting. */
-export interface OptionsDms {
+export interface DmsOptions {
   /** Integer from 0 to 6. Defaults to 2. */
-  decimales?: number
+  decimals?: number
   /** Defaults to `true` for N/S/E/W; `false` uses a sign for negative values. */
   hemisphere?: boolean
 }
 
 /**
  * Format a signed decimal angle as DMS.
- * @param valeur Angle in decimal degrees, up to ±90 for latitude or ±180 for longitude.
- * @param axe Selects the allowed range and hemisphere letters.
- * @throws {ErreurGeodesie} `ENTREE_INVALIDE` for invalid arguments.
+ * @param value Angle in decimal degrees, up to ±90 for latitude or ±180 for longitude.
+ * @param axis Selects the allowed range and hemisphere letters.
+ * @throws {GeodesyError} `INVALID_INPUT` for invalid arguments.
  * @example
- * formaterDms(-5.4, 'lon'); // 5°24'00.00"W
+ * formatDms(-5.4, 'lon'); // 5°24'00.00"W
  */
-export function formaterDms(valeur: number, axe: 'lat' | 'lon', options?: OptionsDms): string
+export function formatDms(value: number, axis: 'lat' | 'lon', options?: DmsOptions): string
 
 /**
  * Format decimal degrees as a DMS pair, latitude first in the text.
- * @throws {ErreurGeodesie} `ENTREE_INVALIDE` for invalid angles or options.
+ * @throws {GeodesyError} `INVALID_INPUT` for invalid angles or options.
  * @example
- * formaterPosition({ lon: -5.4, lat: 33.3 }); // 33°18'00.00"N 5°24'00.00"W
+ * formatPosition({ lon: -5.4, lat: 33.3 }); // 33°18'00.00"N 5°24'00.00"W
  */
-export function formaterPosition(position: PositionGeographique, options?: OptionsDms): string
+export function formatPosition(position: GeographicPosition, options?: DmsOptions): string
 
 /**
  * Parse decimal or DMS text to a signed decimal angle. W or O means west.
- * @param texte A single angle. Do not combine a minus sign with a hemisphere letter.
- * @param axe Optional axis to validate hemisphere and range.
- * @throws {ErreurGeodesie} `DMS_INVALIDE` for unreadable or incompatible input.
+ * @param text A single angle. Do not combine a minus sign with a hemisphere letter.
+ * @param axis Optional axis to validate hemisphere and range.
+ * @throws {GeodesyError} `INVALID_DMS` for unreadable or incompatible input.
  * @example
- * lireDms('5 24 0 W', 'lon'); // -5.4
+ * parseDms('5 24 0 W', 'lon'); // -5.4
  */
-export function lireDms(texte: string, axe?: 'lat' | 'lon'): number
+export function parseDms(text: string, axis?: 'lat' | 'lon'): number

@@ -1,101 +1,101 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs'
 import {
-  versWgs84, depuisWgs84, lireDms, formaterDms, trouverZone, ErreurGeodesie
+  toWgs84, fromWgs84, parseDms, formatDms, findZone, GeodesyError
 } from '../src/index.js'
 
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 
-const AIDE = `morocco-crs ${version} : conversion Lambert Merchich <-> WGS 84
+const HELP = `morocco-crs ${version}: Lambert Merchich <-> WGS 84 conversion
 
 Usage
-  morocco-crs <zone> <X> <Y>              Lambert Merchich (mètres) vers WGS 84
-  morocco-crs --inverse <zone|auto> <lon> <lat>   WGS 84 vers Lambert Merchich
+  morocco-crs <zone> <X> <Y>              Lambert Merchich (metres) to WGS 84
+  morocco-crs --inverse <zone|auto> <lon> <lat>   WGS 84 to Lambert Merchich
 
-Zone : 1 à 4, I à IV, ou code EPSG (26191, 26192, 26194, 26195). « auto » (avec --inverse) la choisit par latitude.
-Longitude puis latitude : degrés décimaux ou DMS (33°18'00"N, "5 24 0 W", ...). Avec des lettres, l'ordre « N/S puis E/W » est reconnu aussi.
+Zone: 1 to 4, I to IV, or EPSG code (26191, 26192, 26194, 26195). "auto" (with --inverse) picks it by latitude.
+Longitude then latitude: decimal degrees or DMS (33°18'00"N, "5 24 0 W", ...). With letters, the "N/S then E/W" order is recognised too.
 
 Options
-  --inverse   sens WGS 84 vers Lambert
-  --dms       sortie en degrés-minutes-secondes
-  --json      sortie JSON (métadonnées EPSG et avertissements compris)
-  --aide      cette aide        --version   numéro de version
+  --inverse   WGS 84 to Lambert direction
+  --dms       output in degrees-minutes-seconds
+  --json      JSON output (EPSG metadata and warnings included)
+  --help      this help        --version   version number
 
-Exemples
+Examples
   morocco-crs 26191 500000 300000
   morocco-crs --inverse 26191 -5.4 33.3
   morocco-crs --inverse auto "33°18'N" "5°24'W" --json
 
-Valeur nominale EPSG:1166 : 7 m, sans garantie sur le terrain. Avertissement hors emprise.
-Codes de sortie : 0 succès, 1 erreur de calcul ou de saisie, 2 usage incorrect.
+Nominal EPSG:1166 value: 7 m, no guarantee on the ground. Warning outside the published extent.
+Exit codes: 0 success, 1 computation or input error, 2 incorrect usage.
 `
 
-const OPTIONS = new Set(['--inverse', '--dms', '--json', '--aide', '--help', '--version'])
+const OPTIONS = new Set(['--inverse', '--dms', '--json', '--help', '--version'])
 
-const analyser = argv => {
+const parseArgs = argv => {
   const options = new Set()
-  const positionnels = []
+  const positional = []
   for (const a of argv) {
     if (a.startsWith('--')) {
-      if (!OPTIONS.has(a)) throw Object.assign(new Error(`Option inconnue : ${a}`), { usage: true })
+      if (!OPTIONS.has(a)) throw Object.assign(new Error(`Unknown option: ${a}`), { usage: true })
       options.add(a)
-    } else positionnels.push(a)
+    } else positional.push(a)
   }
-  return { options, positionnels }
+  return { options, positional }
 }
 
-const nombre = (texte, nom) => {
-  const v = Number(texte.replace(',', '.'))
-  if (texte.trim() === '' || !Number.isFinite(v)) throw new ErreurGeodesie('ENTREE_INVALIDE', `${nom} : nombre attendu (reçu « ${texte} »).`)
+const toNumber = (text, name) => {
+  const v = Number(text.replace(',', '.'))
+  if (text.trim() === '' || !Number.isFinite(v)) throw new GeodesyError('INVALID_INPUT', `${name}: a number is expected (received "${text}").`)
   return v
 }
 
-const principal = argv => {
-  const { options, positionnels } = analyser(argv)
-  if (options.has('--aide') || options.has('--help')) return console.log(AIDE)
+const main = argv => {
+  const { options, positional } = parseArgs(argv)
+  if (options.has('--help')) return console.log(HELP)
   if (options.has('--version')) return console.log(version)
-  if (positionnels.length !== 3) throw Object.assign(new Error('Trois arguments attendus : <zone> <X> <Y>.'), { usage: true })
-  const [zoneTexte, a, b] = positionnels
+  if (positional.length !== 3) throw Object.assign(new Error('Three arguments expected: <zone> <X> <Y>.'), { usage: true })
+  const [zoneText, a, b] = positional
   const json = options.has('--json')
   const dms = options.has('--dms')
 
-  let resultat
+  let result
   if (options.has('--inverse')) {
-    // Ordre « longitude latitude » par défaut ; si les lettres disent « N/S puis E/W/O », l'ordre est inversé.
+    // Default order is "longitude latitude"; if the letters say "N/S then E/W/O", the order is swapped.
     const inverse = /[NS]/i.test(a) && /[EWO]/i.test(b)
-    const lon = lireDms(inverse ? b : a, 'lon')
-    const lat = lireDms(inverse ? a : b, 'lat')
-    resultat = depuisWgs84(lon, lat, zoneTexte === 'auto' ? undefined : zoneTexte)
-    resultat.entree = { lon, lat }
+    const lon = parseDms(inverse ? b : a, 'lon')
+    const lat = parseDms(inverse ? a : b, 'lat')
+    result = fromWgs84(lon, lat, zoneText === 'auto' ? undefined : zoneText)
+    result.input = { lon, lat }
   } else {
-    resultat = versWgs84(nombre(a, 'X'), nombre(b, 'Y'), zoneTexte)
-    resultat.entree = { x: nombre(a, 'X'), y: nombre(b, 'Y') }
+    result = toWgs84(toNumber(a, 'X'), toNumber(b, 'Y'), zoneText)
+    result.input = { x: toNumber(a, 'X'), y: toNumber(b, 'Y') }
   }
 
-  if (json) return console.log(JSON.stringify(resultat, null, 2))
-  const zone = trouverZone(resultat.zone)
-  const lignes = [`${zone.code}  ${zone.nom} (zone ${['I', 'II', 'III', 'IV'][zone.zone - 1]})`]
+  if (json) return console.log(JSON.stringify(result, null, 2))
+  const zone = findZone(result.zone)
+  const lines = [`${zone.code}  ${zone.name} (zone ${['I', 'II', 'III', 'IV'][zone.zone - 1]})`]
   if (options.has('--inverse')) {
-    lignes.push(`X  ${resultat.x.toFixed(3)} m`, `Y  ${resultat.y.toFixed(3)} m`)
+    lines.push(`X  ${result.x.toFixed(3)} m`, `Y  ${result.y.toFixed(3)} m`)
   } else if (dms) {
-    lignes.push(`latitude   ${formaterDms(resultat.lat, 'lat')}`, `longitude  ${formaterDms(resultat.lon, 'lon')}`)
+    lines.push(`latitude   ${formatDms(result.lat, 'lat')}`, `longitude  ${formatDms(result.lon, 'lon')}`)
   } else {
-    lignes.push(`latitude   ${resultat.lat.toFixed(9)}`, `longitude  ${resultat.lon.toFixed(9)}`)
+    lines.push(`latitude   ${result.lat.toFixed(9)}`, `longitude  ${result.lon.toFixed(9)}`)
   }
-  lignes.push(`valeur nominale  ${resultat.precisionM} m (${resultat.sourcePrecision}), sans garantie sur le terrain`)
-  for (const w of resultat.avertissements) lignes.push(`attention  ${w}`)
-  console.log(lignes.join('\n'))
+  lines.push(`nominal value  ${result.accuracyM} m (${result.accuracySource}), no guarantee on the ground`)
+  for (const w of result.warnings) lines.push(`warning  ${w}`)
+  console.log(lines.join('\n'))
 }
 
 try {
-  principal(process.argv.slice(2))
+  main(process.argv.slice(2))
 } catch (e) {
   if (e.usage) {
-    console.error(`${e.message}\nEssayez : morocco-crs --aide`)
+    console.error(`${e.message}\nTry: morocco-crs --help`)
     process.exit(2)
   }
-  if (e instanceof ErreurGeodesie) {
-    console.error(`Erreur : ${e.message}`)
+  if (e instanceof GeodesyError) {
+    console.error(`Error: ${e.message}`)
     process.exit(1)
   }
   throw e

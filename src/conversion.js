@@ -1,114 +1,114 @@
-import { ErreurGeodesie, nombreFini } from './erreurs.js'
-import { ZONES, PRECISION_EPSG_1166_M, ZONES_UTM } from './definitions.js'
+import { GeodesyError, finiteNumber } from './errors.js'
+import { ZONES, EPSG_1166_ACCURACY_M, UTM_ZONES } from './definitions.js'
 import {
-  datumVersWgs84, datumVersMerchich, projeterLambert, deprojeterLambert, projeterUtm, deprojeterUtm
+  datumToWgs84, datumToMerchich, projectLambert, unprojectLambert, projectUtm, unprojectUtm
 } from './projections.js'
 import {
-  EMPRISE_EPSG_1166, DEMI_AMPLITUDE, dansEmprise, verifierEmpriseMaroc, trouverZone, zoneLambert
+  EPSG_1166_EXTENT, HALF_SPAN, withinExtent, assertWithinMorocco, findZone, lambertZone
 } from './zones.js'
 
 const SOURCE = 'EPSG:1166'
 
-/** Avertissements et métadonnées EPSG, d'après la position WGS 84 (lon, lat) et la zone éventuelle. */
-const qualite = (lon, lat, zone) => {
-  const avertissements = []
-  const horsEmprise = !dansEmprise(EMPRISE_EPSG_1166, lon, lat)
-  if (horsEmprise) {
+/** EPSG warnings and metadata for a WGS 84 position (lon, lat) and the optional zone. */
+const quality = (lon, lat, zone) => {
+  const warnings = []
+  const outsideExtent = !withinExtent(EPSG_1166_EXTENT, lon, lat)
+  if (outsideExtent) {
     const sahara = zone && zone.zone >= 3
-    avertissements.push(
-      `Hors de l'emprise publiée d'EPSG:1166 (27,66-35,97 °N, 13,24-1,01 °O)${sahara ? ` : zone ${zone.zone === 3 ? 'III' : 'IV'} (Sahara)` : ''}. ` +
-        'La translation est extrapolée ; ne pas utiliser la valeur nominale EPSG hors de son emprise.'
+    warnings.push(
+      `Outside the published extent of EPSG:1166 (27.66-35.97 °N, 13.24-1.01 °W)${sahara ? `: zone ${zone.zone === 3 ? 'III' : 'IV'} (Sahara)` : ''}. ` +
+        'The translation is extrapolated; do not use the nominal EPSG value outside its extent.'
     )
   }
-  if (zone && Math.abs(lat - zone.latOrigine) > DEMI_AMPLITUDE) {
-    avertissements.push(
-      `Latitude ${lat.toFixed(4)} °N hors de la plage normale de la zone ${zone.code} ` +
-        `(${(zone.latOrigine - DEMI_AMPLITUDE).toFixed(2)}-${(zone.latOrigine + DEMI_AMPLITUDE).toFixed(2)} °N) : distorsion plus forte.`
+  if (zone && Math.abs(lat - zone.latOrigin) > HALF_SPAN) {
+    warnings.push(
+      `Latitude ${lat.toFixed(4)} °N is outside the normal range of zone ${zone.code} ` +
+        `(${(zone.latOrigin - HALF_SPAN).toFixed(2)}-${(zone.latOrigin + HALF_SPAN).toFixed(2)} °N): stronger distortion.`
     )
   }
-  return { precisionM: PRECISION_EPSG_1166_M, precisionGarantie: false, sourcePrecision: SOURCE, horsEmprise, avertissements }
+  return { accuracyM: EPSG_1166_ACCURACY_M, accuracyGuaranteed: false, accuracySource: SOURCE, outsideExtent, warnings }
 }
 
-const geographiqueFini = (lon, lat) => {
+const assertFiniteGeographic = (lon, lat) => {
   if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
-    throw new ErreurGeodesie('HORS_MAROC', 'Les coordonnées données ne correspondent à aucune position valide du Maroc pour cette zone.')
+    throw new GeodesyError('OUTSIDE_MOROCCO', 'The given coordinates do not match any valid position in Morocco for this zone.')
   }
 }
 
 /**
- * Lambert Merchich (x, y en mètres) vers WGS 84.
- * @param {number} x Est (X), mètres
- * @param {number} y Nord (Y), mètres
- * @param {number|string} zone 1-4, 'I'-'IV', 26191, 26192, 26194, 26195 ou 'EPSG:26191'
+ * Merchich Lambert (x, y in metres) to WGS 84.
+ * @param {number} x Easting (X), metres
+ * @param {number} y Northing (Y), metres
+ * @param {number|string} zone 1-4, 'I'-'IV', 26191, 26192, 26194, 26195 or 'EPSG:26191'
  */
-export const versWgs84 = (x, y, zone) => {
-  nombreFini(x, 'x')
-  nombreFini(y, 'y')
-  const z = trouverZone(zone)
-  const [lon, lat] = datumVersWgs84(...deprojeterLambert(x, y, z))
-  geographiqueFini(lon, lat)
-  verifierEmpriseMaroc(lon, lat)
-  return { lon, lat, zone: z.zone, code: z.code, ...qualite(lon, lat, z) }
+export const toWgs84 = (x, y, zone) => {
+  finiteNumber(x, 'x')
+  finiteNumber(y, 'y')
+  const z = findZone(zone)
+  const [lon, lat] = datumToWgs84(...unprojectLambert(x, y, z))
+  assertFiniteGeographic(lon, lat)
+  assertWithinMorocco(lon, lat)
+  return { lon, lat, zone: z.zone, code: z.code, ...quality(lon, lat, z) }
 }
 
 /**
- * WGS 84 vers Lambert Merchich. Sans `zone`, la zone est choisie par `zoneLambert`.
+ * WGS 84 to Merchich Lambert. Without `zone`, the zone is chosen by `lambertZone`.
  */
-export const depuisWgs84 = (lon, lat, zone) => {
-  nombreFini(lon, 'lon')
-  nombreFini(lat, 'lat')
-  verifierEmpriseMaroc(lon, lat)
-  const z = zone === undefined ? ZONES[zoneLambert(lon, lat).zone - 1] : trouverZone(zone)
-  const [lonM, latM] = datumVersMerchich(lon, lat)
-  const [x, y] = projeterLambert(lonM, latM, z)
-  return { x, y, zone: z.zone, code: z.code, ...qualite(lon, lat, z) }
+export const fromWgs84 = (lon, lat, zone) => {
+  finiteNumber(lon, 'lon')
+  finiteNumber(lat, 'lat')
+  assertWithinMorocco(lon, lat)
+  const z = zone === undefined ? ZONES[lambertZone(lon, lat).zone - 1] : findZone(zone)
+  const [lonM, latM] = datumToMerchich(lon, lat)
+  const [x, y] = projectLambert(lonM, latM, z)
+  return { x, y, zone: z.zone, code: z.code, ...quality(lon, lat, z) }
 }
 
-/** Latitude et longitude Merchich (EPSG:4261, Greenwich) vers WGS 84. */
-export const merchichVersWgs84 = (lon, lat) => {
-  nombreFini(lon, 'lon')
-  nombreFini(lat, 'lat')
-  verifierEmpriseMaroc(lon, lat)
-  const [lonW, latW] = datumVersWgs84(lon, lat)
-  return { lon: lonW, lat: latW, ...qualite(lonW, latW, null) }
+/** Merchich latitude and longitude (EPSG:4261, Greenwich) to WGS 84. */
+export const merchichToWgs84 = (lon, lat) => {
+  finiteNumber(lon, 'lon')
+  finiteNumber(lat, 'lat')
+  assertWithinMorocco(lon, lat)
+  const [lonW, latW] = datumToWgs84(lon, lat)
+  return { lon: lonW, lat: latW, ...quality(lonW, latW, null) }
 }
 
-/** WGS 84 vers latitude et longitude Merchich. */
-export const wgs84VersMerchich = (lon, lat) => {
-  nombreFini(lon, 'lon')
-  nombreFini(lat, 'lat')
-  verifierEmpriseMaroc(lon, lat)
-  const [lonM, latM] = datumVersMerchich(lon, lat)
-  return { lon: lonM, lat: latM, ...qualite(lon, lat, null) }
+/** WGS 84 to Merchich latitude and longitude. */
+export const wgs84ToMerchich = (lon, lat) => {
+  finiteNumber(lon, 'lon')
+  finiteNumber(lat, 'lat')
+  assertWithinMorocco(lon, lat)
+  const [lonM, latM] = datumToMerchich(lon, lat)
+  return { lon: lonM, lat: latM, ...quality(lon, lat, null) }
 }
 
-const fuseauUtm = lon => Math.floor((lon + 180) / 6) + 1
+const utmZoneFor = lon => Math.floor((lon + 180) / 6) + 1
 
-const fuseauVerifie = fuseau => {
-  if (!ZONES_UTM.includes(fuseau)) {
-    throw new ErreurGeodesie('ZONE_INCONNUE', `Fuseau UTM ${String(fuseau)} hors du Maroc : fuseaux admis 28, 29, 30.`)
+const checkedUtmZone = zone => {
+  if (!UTM_ZONES.includes(zone)) {
+    throw new GeodesyError('UNKNOWN_ZONE', `UTM zone ${String(zone)} is outside Morocco: accepted zones are 28, 29, 30.`)
   }
-  return fuseau
+  return zone
 }
 
-/** WGS 84 vers UTM WGS 84 (hémisphère nord, fuseaux 28 à 30). Aucune transformation de datum : pas de précision de passage. */
-export const versUtm = (lon, lat, fuseau) => {
-  nombreFini(lon, 'lon')
-  nombreFini(lat, 'lat')
-  verifierEmpriseMaroc(lon, lat)
-  const f = fuseau === undefined ? fuseauUtm(lon) : fuseau
-  fuseauVerifie(f)
-  const [est, nord] = projeterUtm(lon, lat, f)
-  return { est, nord, fuseau: f, hemisphere: 'N', code: `EPSG:${32600 + f}` }
+/** WGS 84 to WGS 84 UTM (northern hemisphere, zones 28 to 30). No datum transformation: no transformation accuracy. */
+export const toUtm = (lon, lat, zone) => {
+  finiteNumber(lon, 'lon')
+  finiteNumber(lat, 'lat')
+  assertWithinMorocco(lon, lat)
+  const f = zone === undefined ? utmZoneFor(lon) : zone
+  checkedUtmZone(f)
+  const [easting, northing] = projectUtm(lon, lat, f)
+  return { easting, northing, zone: f, hemisphere: 'N', code: `EPSG:${32600 + f}` }
 }
 
-/** UTM WGS 84 (fuseaux 28 à 30, hémisphère nord) vers WGS 84. */
-export const depuisUtm = (est, nord, fuseau) => {
-  nombreFini(est, 'est')
-  nombreFini(nord, 'nord')
-  fuseauVerifie(fuseau)
-  const [lon, lat] = deprojeterUtm(est, nord, fuseau)
-  geographiqueFini(lon, lat)
-  verifierEmpriseMaroc(lon, lat)
-  return { lon, lat, fuseau, hemisphere: 'N', code: `EPSG:${32600 + fuseau}` }
+/** WGS 84 UTM (zones 28 to 30, northern hemisphere) to WGS 84. */
+export const fromUtm = (easting, northing, zone) => {
+  finiteNumber(easting, 'easting')
+  finiteNumber(northing, 'northing')
+  checkedUtmZone(zone)
+  const [lon, lat] = unprojectUtm(easting, northing, zone)
+  assertFiniteGeographic(lon, lat)
+  assertWithinMorocco(lon, lat)
+  return { lon, lat, zone, hemisphere: 'N', code: `EPSG:${32600 + zone}` }
 }

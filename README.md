@@ -5,11 +5,11 @@
 ## Convert Lambert Morocco to GPS in JavaScript
 
 ```js
-import { versWgs84 } from '@akal-labs/morocco-crs';
+import { toWgs84 } from '@akal-labs/morocco-crs';
 
-const { lon, lat, avertissements } = versWgs84(500000, 300000, 'EPSG:26191');
+const { lon, lat, warnings } = toWgs84(500000, 300000, 'EPSG:26191');
 console.log({ lon, lat }); // WGS 84 in decimal degrees
-if (avertissements.length) console.warn(...avertissements);
+if (warnings.length) console.warn(...warnings);
 ```
 
 Use the Lambert zone from your source. `500000, 300000` are easting and northing in metres, not degrees. Geographic arguments are **longitude first**, then latitude.
@@ -17,9 +17,9 @@ Use the Lambert zone from your source. `500000, 300000` are easting and northing
 ## Convert GPS to Lambert Morocco in JavaScript
 
 ```js
-import { depuisWgs84 } from '@akal-labs/morocco-crs';
+import { fromWgs84 } from '@akal-labs/morocco-crs';
 
-const { x, y, code } = depuisWgs84(-6, 33.5, 'EPSG:26191'); // Nord Maroc
+const { x, y, code } = fromWgs84(-6, 33.5, 'EPSG:26191'); // Nord Maroc
 console.log({ x, y, code }); // metres and EPSG code
 ```
 
@@ -37,7 +37,7 @@ node bin/morocco-crs.js 26191 500000 300000 --json
 node bin/morocco-crs.js --inverse auto -6 33.5 --json
 ```
 
-For a standalone browser demo, run `npm run demo` and open `demo/index.html` offline. A caller who already uses [proj4](https://proj4js.org/) can optionally register the definitions with `enregistrer(proj4)`; this is not required for conversions.
+For a standalone browser demo, run `npm run demo` and open `demo/index.html` offline. A caller who already uses [proj4](https://proj4js.org/) can optionally register the definitions with `register(proj4)`; this is not required for conversions.
 
 ## Supported coordinate reference systems
 
@@ -59,7 +59,7 @@ npm run bench
 
 The [PROJ replay](bench/README.md) checks 180 comparisons on 30 synthetic points, with numerical tolerances of 1 mm going from WGS 84 and 0.1 mm going back. Both engines use the same explicitly chosen transformation. This does not establish field accuracy, agreement away from the tested points or agreement with PROJ's automatic operation selection.
 
-The library applies the EPSG:1166 translation even outside its published area of use and warns when it extrapolates. `precisionM` is nominal metadata from the [EPSG registry](https://epsg.org/), not a measurement from these tests; `precisionGarantie` is always `false`. Height is not modelled.
+The library applies the EPSG:1166 translation even outside its published area of use and warns when it extrapolates. `accuracyM` is nominal metadata from the [EPSG registry](https://epsg.org/), not a measurement from these tests; `accuracyGuaranteed` is always `false`. Height is not modelled.
 
 [Lire en français](README.fr.md) · [AI usage guide](AGENTS.md) · [LLM index](llms.txt) · [Full LLM context](llms-full.txt) · [Citation](CITATION.cff)
 

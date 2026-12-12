@@ -1,4 +1,4 @@
-/** Approximation locale en mètres sur WGS 84 ; utilisée aussi pour les très petits écarts en Merchich. */
+/** Local approximation in metres on WGS 84; also used for very small differences in Merchich. */
 export const metres = (lon1, lat1, lon2, lat2) => {
   const phi = ((lat1 + lat2) / 2) * (Math.PI / 180)
   const a = 6378137, e2 = 0.00669437999014

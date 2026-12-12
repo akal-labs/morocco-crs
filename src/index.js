@@ -1,7 +1,7 @@
-export { ErreurGeodesie } from './erreurs.js'
+export { GeodesyError } from './errors.js'
 export {
-  ZONES, ZONES_UTM, MERCHICH_GEOGRAPHIQUE, WGS84, TRANSLATION_MERCHICH_WGS84, PRECISION_EPSG_1166_M, enregistrer
+  ZONES, UTM_ZONES, MERCHICH_GEOGRAPHIC, WGS84, MERCHICH_WGS84_SHIFT, EPSG_1166_ACCURACY_M, register
 } from './definitions.js'
-export { EMPRISE_MAROC, EMPRISE_EPSG_1166, LIMITES_ZONES, zoneLambert, trouverZone } from './zones.js'
-export { versWgs84, depuisWgs84, merchichVersWgs84, wgs84VersMerchich, versUtm, depuisUtm } from './conversion.js'
-export { formaterDms, formaterPosition, lireDms } from './dms.js'
+export { MOROCCO_EXTENT, EPSG_1166_EXTENT, ZONE_BOUNDS, lambertZone, findZone } from './zones.js'
+export { toWgs84, fromWgs84, merchichToWgs84, wgs84ToMerchich, toUtm, fromUtm } from './conversion.js'
+export { formatDms, formatPosition, parseDms } from './dms.js'

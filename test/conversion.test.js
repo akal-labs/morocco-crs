@@ -1,82 +1,82 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { versWgs84, depuisWgs84, merchichVersWgs84, wgs84VersMerchich, versUtm, depuisUtm } from '../src/index.js'
-import { fixture, metres } from './aide.js'
+import { toWgs84, fromWgs84, merchichToWgs84, wgs84ToMerchich, toUtm, fromUtm } from '../src/index.js'
+import { fixture, metres } from './helpers.js'
 
 for (const p of fixture.points) {
-  test(`${p.nom} : WGS 84 vers Lambert zone ${p.zone}, écart avec cs2cs < 1 mm`, () => {
-    const r = depuisWgs84(p.lon, p.lat, p.zone)
-    assert.ok(Math.hypot(r.x - p.x, r.y - p.y) < 0.001, `x,y = ${r.x}, ${r.y} contre ${p.x}, ${p.y}`)
+  test(`${p.name}: WGS 84 to Lambert zone ${p.zone}, difference from cs2cs < 1 mm`, () => {
+    const r = fromWgs84(p.lon, p.lat, p.zone)
+    assert.ok(Math.hypot(r.x - p.x, r.y - p.y) < 0.001, `x,y = ${r.x}, ${r.y} versus ${p.x}, ${p.y}`)
     assert.equal(r.zone, p.zone)
   })
 
-  test(`${p.nom} : Lambert vers WGS 84, écart avec cs2cs < 0,1 mm`, () => {
-    const r = versWgs84(p.x, p.y, p.zone)
-    assert.ok(metres(r.lon, r.lat, p.lonRetour, p.latRetour) < 0.0001, `${r.lon}, ${r.lat} contre ${p.lonRetour}, ${p.latRetour}`)
+  test(`${p.name}: Lambert to WGS 84, difference from cs2cs < 0.1 mm`, () => {
+    const r = toWgs84(p.x, p.y, p.zone)
+    assert.ok(metres(r.lon, r.lat, p.lonBack, p.latBack) < 0.0001, `${r.lon}, ${r.lat} versus ${p.lonBack}, ${p.latBack}`)
   })
 
-  test(`${p.nom} : aller-retour Lambert, < 5 mm (le résidu existe aussi chez PROJ)`, () => {
-    const a = depuisWgs84(p.lon, p.lat)
-    assert.equal(a.zone, p.zone, 'zone choisie automatiquement')
-    const b = versWgs84(a.x, a.y, a.zone)
+  test(`${p.name}: Lambert round trip, < 5 mm (the residual exists in PROJ too)`, () => {
+    const a = fromWgs84(p.lon, p.lat)
+    assert.equal(a.zone, p.zone, 'zone chosen automatically')
+    const b = toWgs84(a.x, a.y, a.zone)
     assert.ok(metres(b.lon, b.lat, p.lon, p.lat) < 0.005)
   })
 
-  test(`${p.nom} : Merchich géographique, écart avec cs2cs < 1 mm (aller) et < 0,1 mm (retour)`, () => {
-    const m = wgs84VersMerchich(p.lon, p.lat)
+  test(`${p.name}: geographic Merchich, difference from cs2cs < 1 mm (forward) and < 0.1 mm (back)`, () => {
+    const m = wgs84ToMerchich(p.lon, p.lat)
     assert.ok(metres(m.lon, m.lat, p.merchichLon, p.merchichLat) < 0.001)
-    const w = merchichVersWgs84(p.merchichLon, p.merchichLat)
-    assert.ok(metres(w.lon, w.lat, p.merchichRetourLon, p.merchichRetourLat) < 0.0001)
-    const aller = merchichVersWgs84(m.lon, m.lat)
-    assert.ok(metres(aller.lon, aller.lat, p.lon, p.lat) < 0.005)
+    const w = merchichToWgs84(p.merchichLon, p.merchichLat)
+    assert.ok(metres(w.lon, w.lat, p.merchichBackLon, p.merchichBackLat) < 0.0001)
+    const forward = merchichToWgs84(m.lon, m.lat)
+    assert.ok(metres(forward.lon, forward.lat, p.lon, p.lat) < 0.005)
   })
 
-  test(`${p.nom} : UTM fuseau ${p.utm.fuseau}, écart avec cs2cs < 1 mm`, () => {
-    const u = versUtm(p.lon, p.lat)
-    assert.equal(u.fuseau, p.utm.fuseau)
-    assert.ok(Math.hypot(u.est - p.utm.est, u.nord - p.utm.nord) < 0.001)
-    const w = depuisUtm(u.est, u.nord, u.fuseau)
+  test(`${p.name}: UTM zone ${p.utm.zone}, difference from cs2cs < 1 mm`, () => {
+    const u = toUtm(p.lon, p.lat)
+    assert.equal(u.zone, p.utm.zone)
+    assert.ok(Math.hypot(u.easting - p.utm.easting, u.northing - p.utm.northing) < 0.001)
+    const w = fromUtm(u.easting, u.northing, u.zone)
     assert.ok(metres(w.lon, w.lat, p.lon, p.lat) < 0.001)
   })
 }
 
-test('UTM : les trois fuseaux forcés fonctionnent aux extrémités de l’emprise', () => {
+test('UTM: the three forced zones work at the extremes of the extent', () => {
   for (const [lon, lat] of [[-17.16, 20.71], [-1.01, 35.97]]) {
-    for (const fuseau of [28, 29, 30]) {
-      const u = versUtm(lon, lat, fuseau)
-      assert.equal(u.code, `EPSG:${32600 + fuseau}`)
-      const w = depuisUtm(u.est, u.nord, fuseau)
+    for (const zone of [28, 29, 30]) {
+      const u = toUtm(lon, lat, zone)
+      assert.equal(u.code, `EPSG:${32600 + zone}`)
+      const w = fromUtm(u.easting, u.northing, zone)
       assert.ok(metres(w.lon, w.lat, lon, lat) < 0.0001)
     }
   }
 })
 
-test('UTM inverse : rejette les valeurs absurdes sans repliement périodique', () => {
-  assert.throws(() => depuisUtm(500000, 44_000_000, 30), { code: 'HORS_MAROC' })
-  assert.throws(() => depuisUtm(1e100, 4_000_000, 30), { code: 'HORS_MAROC' })
+test('UTM inverse: rejects absurd values without periodic wrap-around', () => {
+  assert.throws(() => fromUtm(500000, 44_000_000, 30), { code: 'OUTSIDE_MOROCCO' })
+  assert.throws(() => fromUtm(1e100, 4_000_000, 30), { code: 'OUTSIDE_MOROCCO' })
 })
 
-test('la valeur nominale EPSG:1166 n’est pas une garantie, même dans son emprise', () => {
-  const r = versWgs84(500000, 300000, 1)
-  assert.equal(r.precisionM, 7)
-  assert.equal(r.sourcePrecision, 'EPSG:1166')
-  assert.equal(r.horsEmprise, false)
-  assert.equal(r.precisionGarantie, false)
-  assert.deepEqual(r.avertissements, [])
+test('the nominal EPSG:1166 value is not a guarantee, even within its extent', () => {
+  const r = toWgs84(500000, 300000, 1)
+  assert.equal(r.accuracyM, 7)
+  assert.equal(r.accuracySource, 'EPSG:1166')
+  assert.equal(r.outsideExtent, false)
+  assert.equal(r.accuracyGuaranteed, false)
+  assert.deepEqual(r.warnings, [])
 })
 
-test('zones III et IV : avertissement explicite hors emprise d\'EPSG:1166', () => {
+test('zones III and IV: explicit warning outside the EPSG:1166 extent', () => {
   for (const [lon, lat, zone] of [[-13.2033, 27.1253, 3], [-17.1, 20.77, 4]]) {
-    const r = depuisWgs84(lon, lat, zone)
-    assert.equal(r.horsEmprise, true)
-    assert.equal(r.precisionGarantie, false)
-    assert.equal(r.precisionM, 7)
-    assert.match(r.avertissements[0], /Hors de l'emprise publiée d'EPSG:1166/)
-    assert.match(r.avertissements[0], /extrapolée/)
+    const r = fromWgs84(lon, lat, zone)
+    assert.equal(r.outsideExtent, true)
+    assert.equal(r.accuracyGuaranteed, false)
+    assert.equal(r.accuracyM, 7)
+    assert.match(r.warnings[0], /Outside the published extent of EPSG:1166/)
+    assert.match(r.warnings[0], /extrapolated/)
   }
 })
 
-test('zone forcée loin de sa plage : avertissement de distorsion', () => {
-  const r = depuisWgs84(-7.5898, 33.5731, 4)
-  assert.ok(r.avertissements.some(a => /plage normale/.test(a)))
+test('zone forced far from its range: distortion warning', () => {
+  const r = fromWgs84(-7.5898, 33.5731, 4)
+  assert.ok(r.warnings.some(a => /normal range/.test(a)))
 })

@@ -36,6 +36,6 @@ npm run bench
 
 Le [banc de rejeu PROJ](bench/README.md) réalise 180 comparaisons sur 30 points synthétiques, avec des tolérances numériques de 1 mm au départ de WGS 84 et de 0,1 mm au retour. Les deux moteurs appliquent le même modèle explicite. Ces comparaisons ne démontrent ni une précision sur le terrain, ni la concordance en dehors des points testés, ni celle avec l’opération choisie automatiquement par PROJ.
 
-La bibliothèque applique la translation EPSG:1166 même hors de son emprise publiée et signale cette extrapolation. Le champ `precisionM` reprend une valeur nominale du [registre EPSG](https://epsg.org/), non une mesure issue des essais ; `precisionGarantie` vaut toujours `false`. La hauteur n’est pas modélisée.
+La bibliothèque applique la translation EPSG:1166 même hors de son emprise publiée et signale cette extrapolation. Le champ `accuracyM` reprend une valeur nominale du [registre EPSG](https://epsg.org/), non une mesure issue des essais ; `accuracyGuaranteed` vaut toujours `false`. La hauteur n’est pas modélisée.
 
 MIT — voir [LICENSE](LICENSE). Voir aussi [contribution](CONTRIBUTING.md), [sécurité](SECURITY.md) et [citation](CITATION.cff).

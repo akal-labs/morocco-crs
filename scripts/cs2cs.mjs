@@ -1,4 +1,4 @@
-// Appel de cs2cs (PROJ) par lots. Aucun code de la bibliothèque ici : c'est la référence indépendante.
+// Batch calls to cs2cs (PROJ). No library code here: this is the independent reference.
 import { spawnSync } from 'node:child_process'
 
 const env = { ...process.env, LC_ALL: 'C', PROJ_NETWORK: 'OFF' }
@@ -6,36 +6,36 @@ const env = { ...process.env, LC_ALL: 'C', PROJ_NETWORK: 'OFF' }
 export const versionProj = () => {
   const r = spawnSync('cs2cs', [], { encoding: 'utf8', env })
   const m = /Rel\. ([\d.]+)/.exec(`${r.stdout}${r.stderr}`)
-  if (!m) throw new Error('cs2cs introuvable : installer PROJ (apt-get install proj-bin).')
+  if (!m) throw new Error('cs2cs not found: install PROJ (apt-get install proj-bin).')
   return m[1]
 }
 
 /**
- * @param {string} source CRS source : « EPSG:26191 » ou chaîne proj (« +proj=... »)
- * @param {string} cible idem
+ * @param {string} source source CRS: "EPSG:26191" or a proj string ("+proj=...")
+ * @param {string} target same
  * @param {number[][]} points [[a, b], ...]
  * @returns {number[][]} [[a, b], ...]
  */
-export const cs2cs = (source, cible, points) => {
+export const cs2cs = (source, target, points) => {
   const args = ['-f', '%.10f']
-  const ajouter = crs => (crs.startsWith('+') ? args.push(...crs.split(/\s+/).filter(Boolean)) : args.push(crs))
-  ajouter(source)
+  const add = crs => (crs.startsWith('+') ? args.push(...crs.split(/\s+/).filter(Boolean)) : args.push(crs))
+  add(source)
   if (source.startsWith('+')) args.push('+to')
-  ajouter(cible)
-  const entree = points.map(p => `${p[0].toFixed(10)} ${p[1].toFixed(10)}`).join('\n') + '\n'
-  const r = spawnSync('cs2cs', args, { encoding: 'utf8', input: entree, env, maxBuffer: 1 << 26 })
-  if (r.status !== 0) throw new Error(`cs2cs a échoué : ${r.stderr}`)
-  const lignes = r.stdout.trim().split('\n')
-  if (lignes.length !== points.length) throw new Error(`cs2cs : ${lignes.length} lignes pour ${points.length} points`)
-  return lignes.map(l => {
+  add(target)
+  const input = points.map(p => `${p[0].toFixed(10)} ${p[1].toFixed(10)}`).join('\n') + '\n'
+  const r = spawnSync('cs2cs', args, { encoding: 'utf8', input, env, maxBuffer: 1 << 26 })
+  if (r.status !== 0) throw new Error(`cs2cs failed: ${r.stderr}`)
+  const lines = r.stdout.trim().split('\n')
+  if (lines.length !== points.length) throw new Error(`cs2cs: ${lines.length} lines for ${points.length} points`)
+  return lines.map(l => {
     const [a, b] = l.split(/\s+/).map(Number)
-    if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error(`cs2cs : ligne illisible « ${l} »`)
+    if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error(`cs2cs: unreadable line "${l}"`)
     return [a, b]
   })
 }
 
-// Définitions écrites côté PROJ : ellipsoïde nommé clrk80ign (EPSG:7011) et translation EPSG:1166 ajoutée explicitement,
-// comme le fait `projinfo EPSG:26191`. Elles ne sont pas copiées depuis la bibliothèque.
+// Definitions written on the PROJ side: ellipsoid named clrk80ign (EPSG:7011) and the EPSG:1166 translation added explicitly,
+// as `projinfo EPSG:26191` does. They are not copied from the library.
 const TOWGS84 = '+towgs84=31,146,47,0,0,0,0'
 export const PROJ_WGS84 = '+proj=longlat +datum=WGS84 +no_defs'
 export const PROJ_LAMBERT = {
