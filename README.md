@@ -36,6 +36,8 @@ node bin/morocco-crs.js --inverse auto -6 33.5 --json
 
 Node.js 20 or later. ESM, zero dependencies, [TypeScript declarations](src/index.d.ts) included. CI runs on Node.js 22 and 24.
 
+For coding assistants, install the separate [local MCP server](mcp/README.md).
+
 `npm run demo` builds a standalone browser demo in `demo/index.html` that runs offline. Projects already using [proj4](https://proj4js.org/) can register the definitions with `register(proj4)`.
 
 ## Supported coordinate reference systems

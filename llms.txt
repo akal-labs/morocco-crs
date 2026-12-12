@@ -8,6 +8,7 @@
 
 - [How an AI assistant should use this library](AGENTS.md): Named imports, five complete examples, axis/units/zone checks and warning handling.
 - [README](README.md): Lambert Morocco to GPS, GPS to Lambert Morocco, local CLI, supported EPSG codes and limitations.
+- [Local MCP server](mcp/README.md): Install and configure seven stdio tools from a checkout.
 - [TypeScript declarations](src/index.d.ts): Complete public API, parameter units, results, errors and examples.
 - [Full LLM context](llms-full.txt): Combined English README, assistant guide and TypeScript reference.
 

@@ -2,6 +2,8 @@
 
 Use named ESM imports from `@akal-labs/morocco-crs`. Until the npm release, install from a checkout: `npm install /path/to/morocco-crs`. In a browser `<script type="module">` without a bundler or import map, import `./src/index.js` by URL.
 
+Use the [local MCP server](mcp/README.md) when your client supports stdio MCP.
+
 ## 1. Convert Lambert Morocco to GPS (WGS 84)
 
 ```js

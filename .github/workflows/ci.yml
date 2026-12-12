@@ -23,3 +23,22 @@ jobs:
       - run: npm test
       - run: npm run bench
       - run: node examples/conversion.mjs
+
+  mcp:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm test

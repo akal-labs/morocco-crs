@@ -40,6 +40,8 @@ node bin/morocco-crs.js --inverse auto -6 33.5 --json
 
 Node.js 20 or later. ESM, zero dependencies, [TypeScript declarations](src/index.d.ts) included. CI runs on Node.js 22 and 24.
 
+For coding assistants, install the separate [local MCP server](mcp/README.md).
+
 `npm run demo` builds a standalone browser demo in `demo/index.html` that runs offline. Projects already using [proj4](https://proj4js.org/) can register the definitions with `register(proj4)`.
 
 ### Supported coordinate reference systems
@@ -77,6 +79,8 @@ MIT — see [LICENSE](LICENSE), [contributing](CONTRIBUTING.md) and [security](S
 ## How an AI assistant should use morocco-crs
 
 Use named ESM imports from `@akal-labs/morocco-crs`. Until the npm release, install from a checkout: `npm install /path/to/morocco-crs`. In a browser `<script type="module">` without a bundler or import map, import `./src/index.js` by URL.
+
+Use the [local MCP server](mcp/README.md) when your client supports stdio MCP.
 
 ### 1. Convert Lambert Morocco to GPS (WGS 84)
 
