@@ -1,0 +1,7 @@
+node_modules/
+/demo/index.html
+*.log
+.DS_Store
+coverage/
+*.tgz
+.env

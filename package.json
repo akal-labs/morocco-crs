@@ -1,0 +1,36 @@
+{
+  "name": "maroc-geodesie",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JavaScript conversions for Merchich Lambert, WGS 84, UTM and degrees-minutes-seconds.",
+  "keywords": ["morocco", "maroc", "lambert", "merchich", "epsg", "proj4", "geodesy", "gis", "wgs84", "utm"],
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "maroc-geodesie": "./bin/maroc-geodesie.js"
+  },
+  "files": ["src", "bin", "README.fr.md", "CHANGELOG.md", "CITATION.cff"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "pretest": "npm run demo",
+    "test": "node --test",
+    "bench": "node bench/verifier-proj.mjs",
+    "fixture": "node scripts/generer-fixture.mjs",
+    "demo": "node scripts/construire-demo.mjs"
+  },
+  "dependencies": {
+    "proj4": "^2.23.0"
+  },
+  "license": "MIT",
+  "author": "Amnay"
+}
