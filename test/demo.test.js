@@ -12,19 +12,16 @@ test('démo : aucune ressource externe', () => {
   assert.equal(/https?:\/\//.test(html.replace(/\/\*[\s\S]*?\*\//g, '')), false, 'aucune URL hors commentaires')
 })
 
-test('démo : notices de licence des composants embarqués', () => {
-  for (const notice of ['maroc-geodesie/LICENSE', 'proj4/LICENSE.md', 'mgrs/license.md', 'wkt-parser/LICENSE.md']) {
-    assert.ok(scripts[0].includes(notice), notice)
-  }
+test('démo : notice de licence de la bibliothèque embarquée', () => {
+  const licence = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8').trim()
+  assert.ok(scripts[0].includes(`morocco-crs/LICENSE\n${licence}`))
 })
 
 test('démo : la bibliothèque embarquée donne les mêmes résultats que src/', () => {
   const fenetre = {}
   const contexte = vm.createContext({ window: fenetre, console })
-  contexte.self = contexte
   vm.runInContext(scripts[0], contexte)
-  vm.runInContext(scripts[1], contexte)
-  const M = fenetre.MarocGeodesie
+  const M = fenetre.MoroccoCrs
   const a = M.versWgs84(500000, 300000, 1)
   const b = versWgs84(500000, 300000, 1)
   assert.equal(a.lon, b.lon)

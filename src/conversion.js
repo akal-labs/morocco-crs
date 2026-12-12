@@ -1,6 +1,8 @@
-import proj4 from 'proj4'
 import { ErreurGeodesie, nombreFini } from './erreurs.js'
-import { ZONES, WGS84, MERCHICH_GEOGRAPHIQUE, PRECISION_EPSG_1166_M, ZONES_UTM, definitionUtm } from './definitions.js'
+import { ZONES, PRECISION_EPSG_1166_M, ZONES_UTM } from './definitions.js'
+import {
+  datumVersWgs84, datumVersMerchich, projeterLambert, deprojeterLambert, projeterUtm, deprojeterUtm
+} from './projections.js'
 import {
   EMPRISE_EPSG_1166, DEMI_AMPLITUDE, dansEmprise, verifierEmpriseMaroc, trouverZone, zoneLambert
 } from './zones.js'
@@ -43,7 +45,7 @@ export const versWgs84 = (x, y, zone) => {
   nombreFini(x, 'x')
   nombreFini(y, 'y')
   const z = trouverZone(zone)
-  const [lon, lat] = proj4(z.definition, WGS84).forward([x, y])
+  const [lon, lat] = datumVersWgs84(...deprojeterLambert(x, y, z))
   geographiqueFini(lon, lat)
   verifierEmpriseMaroc(lon, lat)
   return { lon, lat, zone: z.zone, code: z.code, ...qualite(lon, lat, z) }
@@ -57,7 +59,8 @@ export const depuisWgs84 = (lon, lat, zone) => {
   nombreFini(lat, 'lat')
   verifierEmpriseMaroc(lon, lat)
   const z = zone === undefined ? ZONES[zoneLambert(lon, lat).zone - 1] : trouverZone(zone)
-  const [x, y] = proj4(WGS84, z.definition).forward([lon, lat])
+  const [lonM, latM] = datumVersMerchich(lon, lat)
+  const [x, y] = projeterLambert(lonM, latM, z)
   return { x, y, zone: z.zone, code: z.code, ...qualite(lon, lat, z) }
 }
 
@@ -66,7 +69,7 @@ export const merchichVersWgs84 = (lon, lat) => {
   nombreFini(lon, 'lon')
   nombreFini(lat, 'lat')
   verifierEmpriseMaroc(lon, lat)
-  const [lonW, latW] = proj4(MERCHICH_GEOGRAPHIQUE.definition, WGS84).forward([lon, lat])
+  const [lonW, latW] = datumVersWgs84(lon, lat)
   return { lon: lonW, lat: latW, ...qualite(lonW, latW, null) }
 }
 
@@ -75,7 +78,7 @@ export const wgs84VersMerchich = (lon, lat) => {
   nombreFini(lon, 'lon')
   nombreFini(lat, 'lat')
   verifierEmpriseMaroc(lon, lat)
-  const [lonM, latM] = proj4(WGS84, MERCHICH_GEOGRAPHIQUE.definition).forward([lon, lat])
+  const [lonM, latM] = datumVersMerchich(lon, lat)
   return { lon: lonM, lat: latM, ...qualite(lon, lat, null) }
 }
 
@@ -95,7 +98,7 @@ export const versUtm = (lon, lat, fuseau) => {
   verifierEmpriseMaroc(lon, lat)
   const f = fuseau === undefined ? fuseauUtm(lon) : fuseau
   fuseauVerifie(f)
-  const [est, nord] = proj4(WGS84, definitionUtm(f)).forward([lon, lat])
+  const [est, nord] = projeterUtm(lon, lat, f)
   return { est, nord, fuseau: f, hemisphere: 'N', code: `EPSG:${32600 + f}` }
 }
 
@@ -104,7 +107,7 @@ export const depuisUtm = (est, nord, fuseau) => {
   nombreFini(est, 'est')
   nombreFini(nord, 'nord')
   fuseauVerifie(fuseau)
-  const [lon, lat] = proj4(definitionUtm(fuseau), WGS84).forward([est, nord])
+  const [lon, lat] = deprojeterUtm(est, nord, fuseau)
   geographiqueFini(lon, lat)
   verifierEmpriseMaroc(lon, lat)
   return { lon, lat, fuseau, hemisphere: 'N', code: `EPSG:${32600 + fuseau}` }

@@ -40,6 +40,22 @@ for (const p of fixture.points) {
   })
 }
 
+test('UTM : les trois fuseaux forcés fonctionnent aux extrémités de l’emprise', () => {
+  for (const [lon, lat] of [[-17.16, 20.71], [-1.01, 35.97]]) {
+    for (const fuseau of [28, 29, 30]) {
+      const u = versUtm(lon, lat, fuseau)
+      assert.equal(u.code, `EPSG:${32600 + fuseau}`)
+      const w = depuisUtm(u.est, u.nord, fuseau)
+      assert.ok(metres(w.lon, w.lat, lon, lat) < 0.0001)
+    }
+  }
+})
+
+test('UTM inverse : rejette les valeurs absurdes sans repliement périodique', () => {
+  assert.throws(() => depuisUtm(500000, 44_000_000, 30), { code: 'HORS_MAROC' })
+  assert.throws(() => depuisUtm(1e100, 4_000_000, 30), { code: 'HORS_MAROC' })
+})
+
 test('la valeur nominale EPSG:1166 n’est pas une garantie, même dans son emprise', () => {
   const r = versWgs84(500000, 300000, 1)
   assert.equal(r.precisionM, 7)

@@ -1,0 +1,18 @@
+# morocco-crs
+
+> Morocco coordinate reference systems: Lambert Morocco zones I–IV (Nord Maroc, Sud Maroc…) ↔ WGS 84, UTM, DMS — offline, zero-dependency JavaScript
+
+`@akal-labs/morocco-crs` is an ESM package and private local candidate, not an npm release. Geographic arguments are longitude then latitude in decimal degrees. Projected arguments are easting then northing in metres. Always obtain the source zone for projected input. This library does not guarantee field accuracy.
+
+## Usage
+
+- [How an AI assistant should use this library](AGENTS.md): Named imports, five complete examples, axis/units/zone checks and warning handling.
+- [README](README.md): Lambert Morocco to GPS, GPS to Lambert Morocco, local CLI, supported EPSG codes and limitations.
+- [TypeScript declarations](src/index.d.ts): Complete public API, parameter units, results, errors and examples.
+- [Full LLM context](llms-full.txt): Combined English README, assistant guide and TypeScript reference.
+
+## Optional
+
+- [French README](README.fr.md): Usage and limitations in French.
+- [PROJ replay](bench/README.md): Synthetic points, explicit transformation and numerical tolerances.
+- [Citation](CITATION.cff): Software citation metadata.

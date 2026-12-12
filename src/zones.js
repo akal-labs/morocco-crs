@@ -52,7 +52,7 @@ export const trouverZone = identifiant => {
   if (!zone) {
     throw new ErreurGeodesie(
       'ZONE_INCONNUE',
-      `Zone Lambert inconnue : ${String(identifiant)}. Valeurs admises : 1 à 4, I à IV, 26191, 26192, 26194, 26195 (EPSG:26193 n'existe pas).`
+      `Zone Lambert inconnue : ${String(identifiant)}. Valeurs admises : 1 à 4, I à IV, 26191, 26192, 26194, 26195 (EPSG:26193 est obsolète et non pris en charge).`
     )
   }
   return zone

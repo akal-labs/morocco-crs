@@ -16,7 +16,7 @@ test('limites exactes : 31,5, 27,9 et 24,3 °N appartiennent à la zone du nord'
   assert.equal(zoneLambert(-14, 24.2999999).zone, 4)
 })
 
-test('les quatre zones portent les codes EPSG attendus et pas EPSG:26193', () => {
+test('les quatre zones portent les codes EPSG attendus et excluent EPSG:26193 (obsolète)', () => {
   assert.deepEqual(ZONES.map(z => z.code), ['EPSG:26191', 'EPSG:26192', 'EPSG:26194', 'EPSG:26195'])
   assert.throws(() => trouverZone(26193), { code: 'ZONE_INCONNUE' })
 })

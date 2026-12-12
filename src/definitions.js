@@ -9,8 +9,11 @@ export const TRANSLATION_MERCHICH_WGS84 = Object.freeze({ dx: 31, dy: 146, dz: 4
 /** Valeur nominale du registre EPSG, pas une mesure ni une garantie de la bibliothèque. */
 export const PRECISION_EPSG_1166_M = 7
 
-const ELLIPSOIDE = '+a=6378249.2 +rf=293.4660212936269'
-const DATUM = '+towgs84=31,146,47,0,0,0,0'
+export const ELLIPSOIDE_MERCHICH = Object.freeze({ a: 6378249.2, rf: 293.4660212936269 })
+export const MERIDIEN_LAMBERT = -5.4
+const ELLIPSOIDE = `+a=${ELLIPSOIDE_MERCHICH.a} +rf=${ELLIPSOIDE_MERCHICH.rf}`
+const { dx, dy, dz } = TRANSLATION_MERCHICH_WGS84
+const DATUM = `+towgs84=${dx},${dy},${dz},0,0,0,0`
 
 /** Merchich géographique (EPSG:4261), même ellipsoïde et même translation que les quatre zones. */
 export const MERCHICH_GEOGRAPHIQUE = Object.freeze({
@@ -30,7 +33,7 @@ const lambert = (zone, code, nom, lat0, k0, x0, y0) =>
     k0,
     x0,
     y0,
-    definition: `+proj=lcc +lat_1=${lat0} +lat_0=${lat0} +lon_0=-5.4 +k_0=${k0} +x_0=${x0} +y_0=${y0} ${ELLIPSOIDE} ${DATUM} +units=m +no_defs`
+    definition: `+proj=lcc +lat_1=${lat0} +lat_0=${lat0} +lon_0=${MERIDIEN_LAMBERT} +k_0=${k0} +x_0=${x0} +y_0=${y0} ${ELLIPSOIDE} ${DATUM} +units=m +no_defs`
   })
 
 /** Les quatre zones Lambert conique conforme (1 parallèle) du Maroc. `latOrigine` = 37, 33, 29, 25 grades. */
@@ -49,7 +52,8 @@ export const definitionUtm = fuseau => `+proj=utm +zone=${fuseau} +ellps=WGS84 +
 /**
  * Enregistre sous leur code EPSG les quatre zones, Merchich (EPSG:4261) et les UTM 28N-30N
  * dans l'instance proj4 fournie. Attention : proj4.defs est global à l'instance.
- * @param {typeof import('proj4')} proj4
+ * @template {{ defs(code: string, definition: string): unknown }} T
+ * @param {T} proj4
  */
 export const enregistrer = proj4 => {
   for (const z of ZONES) proj4.defs(z.code, z.definition)

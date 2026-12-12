@@ -1,0 +1,414 @@
+# morocco-crs — full LLM context
+
+<!-- Generated with npm run docs:llms from README.md, AGENTS.md and src/index.d.ts. -->
+
+## README
+
+> Morocco coordinate reference systems: Lambert Morocco zones I–IV (Nord Maroc, Sud Maroc…) ↔ WGS 84, UTM, DMS — offline, zero-dependency JavaScript
+
+### Convert Lambert Morocco to GPS in JavaScript
+
+```js
+import { versWgs84 } from '@akal-labs/morocco-crs';
+
+const { lon, lat, avertissements } = versWgs84(500000, 300000, 'EPSG:26191');
+console.log({ lon, lat }); // WGS 84 in decimal degrees
+if (avertissements.length) console.warn(...avertissements);
+```
+
+Use the Lambert zone from your source. `500000, 300000` are easting and northing in metres, not degrees. Geographic arguments are **longitude first**, then latitude.
+
+### Convert GPS to Lambert Morocco in JavaScript
+
+```js
+import { depuisWgs84 } from '@akal-labs/morocco-crs';
+
+const { x, y, code } = depuisWgs84(-6, 33.5, 'EPSG:26191'); // Nord Maroc
+console.log({ x, y, code }); // metres and EPSG code
+```
+
+Omit the third argument to choose a Lambert zone by latitude when the target zone is not prescribed. For copyable examples, see [WGS 84 ↔ UTM, DMS, and geographic Merchich](AGENTS.md#3-convert-wgs-84-to-utm-and-back).
+
+### Use the local package or CLI
+
+`@akal-labs/morocco-crs` is a private local candidate, not on the npm registry. From another local Node project, run `npm install /path/to/morocco-crs` and use the imports above. Node.js 20 or later is required; CI targets Node.js 22 and 24 LTS. The ESM package has no dependencies and includes [TypeScript declarations](src/index.d.ts).
+
+From this checkout:
+
+```sh
+node examples/conversion.mjs
+node bin/morocco-crs.js 26191 500000 300000 --json
+node bin/morocco-crs.js --inverse auto -6 33.5 --json
+```
+
+For a standalone browser demo, run `npm run demo` and open `demo/index.html` offline. A caller who already uses [proj4](https://proj4js.org/) can optionally register the definitions with `enregistrer(proj4)`; this is not required for conversions.
+
+### Supported coordinate reference systems
+
+| Lambert zone | EPSG | Name | Automatic selection by WGS 84 latitude |
+| --- | --- | --- | --- |
+| I | EPSG:26191 | Merchich / Nord Maroc | 31.5° N and above |
+| II | EPSG:26192 | Merchich / Sud Maroc | 27.9° N to below 31.5° N |
+| III | EPSG:26194 | Merchich / Sahara Nord | 24.3° N to below 27.9° N |
+| IV | EPSG:26195 | Merchich / Sahara Sud | Below 24.3° N |
+
+Also supported: **WGS 84 (EPSG:4326)** in longitude/latitude order, **geographic Merchich (EPSG:4261)**, and **WGS 84 / UTM 28N, 29N and 30N (EPSG:32628, EPSG:32629 and EPSG:32630)**. EPSG:26193 is deprecated and not supported. The II/III cutoff at 27.9° N is a convention inferred from the zone overlap, not an established official boundary. The coordinate plausibility check uses a rectangle, not a territorial boundary.
+
+### Test coverage and limitations
+
+```sh
+npm test
+npm run bench
+```
+
+The [PROJ replay](bench/README.md) checks 180 comparisons on 30 synthetic points, with numerical tolerances of 1 mm going from WGS 84 and 0.1 mm going back. Both engines use the same explicitly chosen transformation. This does not establish field accuracy, agreement away from the tested points or agreement with PROJ's automatic operation selection.
+
+The library applies the EPSG:1166 translation even outside its published area of use and warns when it extrapolates. `precisionM` is nominal metadata from the [EPSG registry](https://epsg.org/), not a measurement from these tests; `precisionGarantie` is always `false`. Height is not modelled.
+
+[Lire en français](README.fr.md) · [AI usage guide](AGENTS.md) · [LLM index](llms.txt) · [Full LLM context](llms-full.txt) · [Citation](CITATION.cff)
+
+MIT — see [LICENSE](LICENSE), [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
+
+## How an AI assistant should use morocco-crs
+
+Use named ESM imports from `@akal-labs/morocco-crs`. The examples below assume the package is available to the project. It is currently a private local candidate, not on the npm registry. To use it from another local Node project, run `npm install /path/to/morocco-crs`. From the library checkout itself, Node also supports the package's self-reference by name. In a native browser `<script type="module">` without a bundler or import map, import by URL from `./src/index.js` instead.
+
+### 1. Convert Lambert Morocco to GPS (WGS 84)
+
+```js
+import { versWgs84 } from '@akal-labs/morocco-crs';
+
+const gps = versWgs84(500000, 300000, 'EPSG:26191');
+console.log(gps.lon, gps.lat); // longitude, latitude in decimal degrees
+if (gps.avertissements.length) console.warn(...gps.avertissements);
+```
+
+Use the zone from the source document. If it is missing, ask for it; projected x/y alone do not uniquely identify the zone.
+
+### 2. Convert GPS to Lambert Morocco
+
+```js
+import { depuisWgs84 } from '@akal-labs/morocco-crs';
+
+const knownZone = depuisWgs84(-6, 33.5, 'II'); // force Sud Maroc if the target requires it
+const autoZone = depuisWgs84(-6, 33.5); // chooses zone I at this latitude
+console.log(knownZone.x, knownZone.y, knownZone.code, knownZone.avertissements);
+console.log(autoZone.x, autoZone.y, autoZone.code);
+```
+
+Omit the zone only when a conventional choice by latitude is acceptable. Retain the returned `code` with the coordinates. The JavaScript API does not accept the string `'auto'`; that is a CLI argument only.
+
+### 3. Convert WGS 84 to UTM and back
+
+```js
+import { versUtm, depuisUtm } from '@akal-labs/morocco-crs';
+
+const utm = versUtm(-6, 33.5); // 30N (EPSG:32630)
+const wgs84 = depuisUtm(utm.est, utm.nord, utm.fuseau);
+console.log(utm.est, utm.nord, utm.code);
+console.log(wgs84.lon, wgs84.lat);
+```
+
+Use only WGS 84 UTM northern zones 28N, 29N and 30N. Supply the source fuseau as a number (`28`, `29`, or `30`) when converting UTM back. It is not a Lambert zone or an EPSG code.
+
+### 4. Parse and format degrees, minutes and seconds (DMS)
+
+```js
+import { lireDms, formaterPosition } from '@akal-labs/morocco-crs';
+
+const lon = lireDms('5 24 0 W', 'lon'); // -5.4
+const lat = lireDms('33 18 0 N', 'lat'); // 33.3
+console.log(formaterPosition({ lon, lat })); // 33°18'00.00"N 5°24'00.00"W
+```
+
+Parse each angle separately; use the `lon` or `lat` axis to validate it. W or French O means west (negative longitude). Do not combine a minus sign with a hemisphere letter. The formatted text is latitude first, even though conversion functions take longitude first.
+
+### 5. Convert geographic Merchich and WGS 84
+
+```js
+import { merchichVersWgs84, wgs84VersMerchich } from '@akal-labs/morocco-crs';
+
+const gps = merchichVersWgs84(-5.4, 33.3); // input: EPSG:4261, decimal degrees
+const merchich = wgs84VersMerchich(gps.lon, gps.lat);
+console.log(gps.lon, gps.lat, gps.avertissements);
+console.log(merchich.lon, merchich.lat);
+```
+
+Geographic Merchich is not Lambert and does not take a zone; it shares the Merchich datum but uses angles, not metres.
+
+### Axes, units and zone checklist
+
+- Geographic calls take **longitude, latitude**, both signed decimal degrees. A Google Maps query, for example, usually displays latitude before longitude; build that output explicitly as `${r.lat},${r.lon}`. Do not infer this API's argument order from an EPSG axis definition.
+- Projected calls take **easting, northing** in metres. Lambert results use `x`, `y`; UTM results use `est`, `nord`. Parse input strings to numbers before calling the conversion API.
+- Lambert identifiers: `1`/`'I'`/`'EPSG:26191'` (Nord Maroc), `2`/`'II'`/`'EPSG:26192'` (Sud Maroc), `3`/`'III'`/`'EPSG:26194'` (Sahara Nord), `4`/`'IV'`/`'EPSG:26195'` (Sahara Sud). `EPSG:26193` is deprecated and unsupported; do not silently substitute another code.
+- For Lambert or geographic Merchich conversions, preserve `avertissements` and respect `horsEmprise`. `precisionM` is nominal EPSG:1166 metadata, not achieved field accuracy; `precisionGarantie` is always `false`. The library is 2D and the bounds check is rectangular, not a territorial boundary.
+- Handle invalid inputs via `ErreurGeodesie.code` (`ENTREE_INVALIDE`, `HORS_MAROC`, `ZONE_INCONNUE`, `DMS_INVALIDE`), rather than matching the French message text.
+
+Use the [TypeScript declarations](src/index.d.ts) for the complete public API. There is no required third-party dependency: `enregistrer(proj4)` is only for callers who already use their own proj4 instance.
+
+## Public TypeScript API
+
+```ts
+/** Morocco Lambert zone number (I–IV). */
+export type ZoneLambert = 1 | 2 | 3 | 4
+
+/** Supported projected Merchich CRS codes. EPSG:26193 is not supported. */
+export type CodeLambert = `EPSG:${26191 | 26192 | 26194 | 26195}`
+
+/**
+ * Zone number, Roman numeral (case-insensitive), EPSG number or string such as `'EPSG:26191'`.
+ * Dynamic numbers and strings are validated at runtime. `'auto'` is not a valid API identifier.
+ */
+export type IdentifiantZone = ZoneLambert | 'I' | 'II' | 'III' | 'IV' | 26191 | 26192 | 26194 | 26195 | CodeLambert | (string & {}) | (number & {})
+
+/** Supported northern WGS 84 UTM zones; not Lambert zone numbers. */
+export type FuseauUtm = 28 | 29 | 30
+/** EPSG codes for WGS 84 UTM 28N–30N. */
+export type CodeUtm = `EPSG:326${FuseauUtm}`
+
+/** Machine-readable errors: invalid input, outside coverage, unknown zone, or invalid DMS. */
+export type CodeErreur = 'ENTREE_INVALIDE' | 'HORS_MAROC' | 'ZONE_INCONNUE' | 'DMS_INVALIDE'
+
+/** Input or coverage error. Use `code`, not the French message, for programmatic handling. */
+export class ErreurGeodesie extends Error {
+  readonly name: 'ErreurGeodesie'
+  readonly code: CodeErreur
+  constructor(code: CodeErreur, message: string)
+}
+
+/** Lambert zone definition on the Merchich datum. */
+export interface DefinitionZone {
+  readonly zone: ZoneLambert
+  readonly code: CodeLambert
+  readonly nom: string
+  /** Latitude of origin and the single standard parallel, in decimal degrees. */
+  readonly latOrigine: number
+  /** Unitless scale factor at the latitude of origin. */
+  readonly k0: number
+  /** False easting, in metres. */
+  readonly x0: number
+  /** False northing, in metres. */
+  readonly y0: number
+  /** PROJ-style definition, including the EPSG:1166 translation. */
+  readonly definition: string
+}
+
+/** Rectangular geographic bounds in signed decimal degrees, not a territorial boundary. */
+export interface Emprise {
+  readonly lonMin: number
+  readonly lonMax: number
+  readonly latMin: number
+  readonly latMax: number
+}
+
+/** Transformation metadata; no measurement or guarantee of field accuracy. */
+export interface Qualite {
+  /** Nominal EPSG value in metres. Not applicable outside the published area. */
+  precisionM: 7
+  /** Always `false`, including within the published area. */
+  precisionGarantie: false
+  sourcePrecision: 'EPSG:1166'
+  /** The WGS 84 position is outside the published EPSG:1166 bounds. */
+  horsEmprise: boolean
+  /** Human-readable warnings about extrapolation or atypical Lambert latitudes. */
+  avertissements: string[]
+}
+
+/** Geographic coordinates in signed decimal degrees (west and south are negative). */
+export interface PositionGeographique {
+  lon: number
+  lat: number
+}
+
+/** WGS 84 position with the source Lambert zone and transformation metadata. */
+export interface ResultatWgs84 extends ResultatGeographique {
+  zone: ZoneLambert
+  code: CodeLambert
+}
+
+/** Merchich Lambert coordinates and the target zone. */
+export interface ResultatLambert extends Qualite {
+  /** Easting in metres. */
+  x: number
+  /** Northing in metres. */
+  y: number
+  zone: ZoneLambert
+  code: CodeLambert
+}
+
+/** Geographic Merchich or WGS 84 position with transformation metadata. */
+export interface ResultatGeographique extends PositionGeographique, Qualite {}
+
+/** WGS 84 northern UTM coordinates. No datum transformation metadata is needed. */
+export interface ResultatUtm {
+  /** Easting in metres. */
+  est: number
+  /** Northing in metres. */
+  nord: number
+  fuseau: FuseauUtm
+  hemisphere: 'N'
+  code: CodeUtm
+}
+
+/** WGS 84 position with the source UTM zone. */
+export interface ResultatDepuisUtm extends PositionGeographique {
+  fuseau: FuseauUtm
+  hemisphere: 'N'
+  code: CodeUtm
+}
+
+/** Automatically selected Lambert zone and provenance of the latitude rule. */
+export interface ChoixZoneLambert {
+  zone: ZoneLambert
+  code: CodeLambert
+  nom: string
+  source: string
+}
+
+/** The four frozen Lambert definitions, in zone order I–IV. */
+export const ZONES: readonly [DefinitionZone, DefinitionZone, DefinitionZone, DefinitionZone]
+/** Supported northern UTM zone numbers. */
+export const ZONES_UTM: readonly [28, 29, 30]
+/** PROJ-style geographic Merchich (Greenwich) definition. */
+export const MERCHICH_GEOGRAPHIQUE: { readonly code: 'EPSG:4261'; readonly nom: 'Merchich'; readonly definition: string }
+/** PROJ-style geographic WGS 84 definition. */
+export const WGS84: '+proj=longlat +datum=WGS84 +no_defs'
+/** Geocentric Merchich → WGS 84 translations in metres (EPSG:1166). */
+export const TRANSLATION_MERCHICH_WGS84: { readonly dx: 31; readonly dy: 146; readonly dz: 47 }
+/** Nominal transformation metadata, not field accuracy. */
+export const PRECISION_EPSG_1166_M: 7
+/** Nominal plausibility rectangle; coordinate validation allows a 0.05° margin. */
+export const EMPRISE_MAROC: Emprise
+/** Published bounds of the datum transformation; outside these it is extrapolated. */
+export const EMPRISE_EPSG_1166: Emprise
+/** Automatic latitude cutoffs in degrees north. The II/III cutoff is conventional. */
+export const LIMITES_ZONES: { readonly nord1_2: 31.5; readonly nord2_3: 27.9; readonly nord3_4: 24.3 }
+
+/**
+ * Register the four Lambert zones, EPSG:4261 and UTM 28N–30N in a caller-supplied proj4 instance.
+ * Mutates that instance's registry and returns the same instance. No proj4 package is required by this library.
+ * @example
+ * // Given your existing proj4 instance:
+ * const xy = enregistrer(proj4)('EPSG:4326', 'EPSG:26191', [-6, 33.5]);
+ */
+export function enregistrer<T extends { defs(code: string, definition: string): unknown }>(proj4: T): T
+
+/**
+ * Look up a Lambert zone by number, Roman numeral or EPSG code.
+ * @throws {ErreurGeodesie} `ZONE_INCONNUE` for an unsupported identifier.
+ * @example
+ * trouverZone('epsg:26192').nom; // 'Merchich / Sud Maroc'
+ */
+export function trouverZone(identifiant: IdentifiantZone): DefinitionZone
+
+/**
+ * Choose a Lambert zone by WGS 84 latitude using `LIMITES_ZONES`.
+ * @param lon WGS 84 longitude in decimal degrees.
+ * @param lat WGS 84 latitude in decimal degrees.
+ * @throws {ErreurGeodesie} For invalid or out-of-bounds coordinates.
+ * @example
+ * zoneLambert(-6, 33.5).code; // 'EPSG:26191'
+ */
+export function zoneLambert(lon: number, lat: number): ChoixZoneLambert
+
+/**
+ * Convert Merchich Lambert to WGS 84 longitude and latitude in decimal degrees.
+ * @param x Source easting in metres.
+ * @param y Source northing in metres.
+ * @param zone Known source Lambert zone; it cannot be inferred from x/y.
+ * @throws {ErreurGeodesie} For invalid coordinates, unknown zone or an out-of-bounds result.
+ * @example
+ * const { lon, lat } = versWgs84(500000, 300000, 'EPSG:26191');
+ */
+export function versWgs84(x: number, y: number, zone: IdentifiantZone): ResultatWgs84
+
+/**
+ * Convert WGS 84 to Merchich Lambert easting and northing in metres.
+ * @param lon WGS 84 longitude in decimal degrees.
+ * @param lat WGS 84 latitude in decimal degrees.
+ * @param zone Target Lambert zone; omit to choose by latitude.
+ * @throws {ErreurGeodesie} For invalid or out-of-bounds coordinates, or an unknown zone.
+ * @example
+ * const { x, y, code } = depuisWgs84(-6, 33.5, 'I');
+ */
+export function depuisWgs84(lon: number, lat: number, zone?: IdentifiantZone): ResultatLambert
+
+/**
+ * Convert geographic Merchich (EPSG:4261) to WGS 84.
+ * @param lon Merchich longitude from Greenwich in decimal degrees.
+ * @param lat Merchich latitude in decimal degrees.
+ * @throws {ErreurGeodesie} For invalid or out-of-bounds inputs.
+ * @example
+ * const gps = merchichVersWgs84(-5.4, 33.3);
+ */
+export function merchichVersWgs84(lon: number, lat: number): ResultatGeographique
+
+/**
+ * Convert WGS 84 to geographic Merchich (EPSG:4261), not to Lambert.
+ * @param lon WGS 84 longitude in decimal degrees.
+ * @param lat WGS 84 latitude in decimal degrees.
+ * @throws {ErreurGeodesie} For invalid or out-of-bounds inputs.
+ * @example
+ * const merchich = wgs84VersMerchich(-6, 33.5);
+ */
+export function wgs84VersMerchich(lon: number, lat: number): ResultatGeographique
+
+/**
+ * Convert WGS 84 to northern WGS 84 UTM easting and northing in metres.
+ * @param lon WGS 84 longitude in decimal degrees.
+ * @param lat WGS 84 latitude in decimal degrees.
+ * @param fuseau One of 28, 29, 30; omit to choose by longitude.
+ * @throws {ErreurGeodesie} For invalid or out-of-bounds inputs, or an unsupported zone.
+ * @example
+ * versUtm(-6, 33.5).code; // 'EPSG:32630'
+ */
+export function versUtm(lon: number, lat: number, fuseau?: FuseauUtm): ResultatUtm
+
+/**
+ * Convert northern WGS 84 UTM to WGS 84 longitude and latitude in decimal degrees.
+ * @param est Source easting in metres.
+ * @param nord Source northing in metres.
+ * @param fuseau Known source UTM zone, as a number (28, 29 or 30).
+ * @throws {ErreurGeodesie} For invalid coordinates, unsupported zone or an out-of-bounds result.
+ * @example
+ * const u = versUtm(-6, 33.5);
+ * const { lon, lat } = depuisUtm(u.est, u.nord, u.fuseau);
+ */
+export function depuisUtm(est: number, nord: number, fuseau: FuseauUtm): ResultatDepuisUtm
+
+/** Seconds precision and hemisphere style for DMS formatting. */
+export interface OptionsDms {
+  /** Integer from 0 to 6. Defaults to 2. */
+  decimales?: number
+  /** Defaults to `true` for N/S/E/W; `false` uses a sign for negative values. */
+  hemisphere?: boolean
+}
+
+/**
+ * Format a signed decimal angle as DMS.
+ * @param valeur Angle in decimal degrees, up to ±90 for latitude or ±180 for longitude.
+ * @param axe Selects the allowed range and hemisphere letters.
+ * @throws {ErreurGeodesie} `ENTREE_INVALIDE` for invalid arguments.
+ * @example
+ * formaterDms(-5.4, 'lon'); // 5°24'00.00"W
+ */
+export function formaterDms(valeur: number, axe: 'lat' | 'lon', options?: OptionsDms): string
+
+/**
+ * Format decimal degrees as a DMS pair, latitude first in the text.
+ * @throws {ErreurGeodesie} `ENTREE_INVALIDE` for invalid angles or options.
+ * @example
+ * formaterPosition({ lon: -5.4, lat: 33.3 }); // 33°18'00.00"N 5°24'00.00"W
+ */
+export function formaterPosition(position: PositionGeographique, options?: OptionsDms): string
+
+/**
+ * Parse decimal or DMS text to a signed decimal angle. W or O means west.
+ * @param texte A single angle. Do not combine a minus sign with a hemisphere letter.
+ * @param axe Optional axis to validate hemisphere and range.
+ * @throws {ErreurGeodesie} `DMS_INVALIDE` for unreadable or incompatible input.
+ * @example
+ * lireDms('5 24 0 W', 'lon'); // -5.4
+ */
+export function lireDms(texte: string, axe?: 'lat' | 'lon'): number
+```

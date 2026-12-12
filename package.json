@@ -1,9 +1,14 @@
 {
-  "name": "maroc-geodesie",
+  "name": "@akal-labs/morocco-crs",
   "version": "0.1.0",
   "private": true,
-  "description": "JavaScript conversions for Merchich Lambert, WGS 84, UTM and degrees-minutes-seconds.",
-  "keywords": ["morocco", "maroc", "lambert", "merchich", "epsg", "proj4", "geodesy", "gis", "wgs84", "utm"],
+  "description": "Morocco coordinate reference systems: Lambert Morocco zones I–IV (Nord Maroc, Sud Maroc…) ↔ WGS 84, UTM, DMS — offline, zero-dependency JavaScript",
+  "keywords": [
+    "morocco", "maroc", "lambert", "lambert-morocco", "nord-maroc", "sud-maroc",
+    "epsg-26191", "epsg-26192", "epsg-26194", "epsg-26195", "epsg-4261", "epsg-4326",
+    "epsg-32628", "epsg-32629", "epsg-32630", "merchich", "wgs84", "utm", "dms",
+    "coordinates", "crs", "proj4", "geodesy", "gis", "maroc-geodesie"
+  ],
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
@@ -15,21 +20,19 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "maroc-geodesie": "./bin/maroc-geodesie.js"
+    "morocco-crs": "./bin/morocco-crs.js"
   },
-  "files": ["src", "bin", "README.fr.md", "CHANGELOG.md", "CITATION.cff"],
+  "files": ["src", "bin", "README.fr.md", "CHANGELOG.md", "CITATION.cff", "AGENTS.md", "llms.txt", "llms-full.txt"],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "pretest": "npm run demo",
+    "pretest": "node scripts/construire-llms.mjs --check && npm run demo",
     "test": "node --test",
     "bench": "node bench/verifier-proj.mjs",
     "fixture": "node scripts/generer-fixture.mjs",
-    "demo": "node scripts/construire-demo.mjs"
-  },
-  "dependencies": {
-    "proj4": "^2.23.0"
+    "demo": "node scripts/construire-demo.mjs",
+    "docs:llms": "node scripts/construire-llms.mjs"
   },
   "license": "MIT",
   "author": "Amnay"

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 
-const bin = new URL('../bin/maroc-geodesie.js', import.meta.url).pathname
+const bin = new URL('../bin/morocco-crs.js', import.meta.url).pathname
 const lancer = (...args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8' })
 
 test('CLI : Lambert vers WGS 84', () => {

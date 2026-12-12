@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>maroc-geodesie : démo hors ligne</title>
+<title>morocco-crs : démo hors ligne</title>
 <link rel="icon" href="data:,">
 <style>
 :root { color-scheme: light dark; --fond:#faf8f4; --carte:#fff; --texte:#1d1b18; --doux:#6a655d; --trait:#d9d3c8; --accent:#9c2f1f; --alerte:#8a4b00; --alerte-fond:#fff3dc; --ok:#1f6b3a; }
@@ -31,7 +31,7 @@ footer { margin-top:2rem; font-size:.85rem; color:var(--doux); }
 </head>
 <body>
 <main>
-  <h1>maroc-geodesie</h1>
+  <h1>morocco-crs</h1>
   <p class="sous-titre">Lambert Merchich &harr; WGS 84, UTM et DMS. Page autonome : aucun réseau, aucune donnée envoyée. Valeur nominale d'EPSG:1166 : 7 m, sans garantie sur le terrain.</p>
   <div class="grille">
     <section aria-labelledby="t1">
@@ -63,17 +63,14 @@ footer { margin-top:2rem; font-size:.85rem; color:var(--doux); }
       <p class="exemples">Exemples : <button type="button" data-ex2="-5.8128|35.7673">Tanger</button> <button type="button" data-ex2="-17.1|20.77">Lagouira</button> <button type="button" data-ex2="2.3522|48.8566">Paris (hors Maroc)</button></p>
     </section>
   </div>
-  <footer>Bibliothèque <code>maroc-geodesie</code> <span id="version"></span> (licence MIT) avec proj4 embarqué. Validation : voir « Périmètre des essais et limites » du README français.</footer>
+  <footer>Bibliothèque <code>morocco-crs</code> <span id="version"></span> (licence MIT), sans dépendance. Validation : voir « Périmètre des essais et limites » du README français.</footer>
 </main>
-<script>
-/*__PROJ4__*/
-</script>
 <script>
 /*__BIBLIOTHEQUE__*/
 </script>
 <script>
 (function () {
-  var M = window.MarocGeodesie
+  var M = window.MoroccoCrs
   var $ = function (id) { return document.getElementById(id) }
   document.getElementById('version').textContent = '__VERSION__'
 

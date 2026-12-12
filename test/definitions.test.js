@@ -1,8 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import proj4 from 'proj4'
 import { enregistrer, ZONES, MERCHICH_GEOGRAPHIQUE, versWgs84 } from '../src/index.js'
-import { fixture, metres } from './aide.js'
 
 test('les quatre zones : paramètres EPSG (projinfo, PROJ 8.2.1)', () => {
   const attendu = [
@@ -19,16 +17,14 @@ test('les quatre zones : paramètres EPSG (projinfo, PROJ 8.2.1)', () => {
   }
 })
 
-test('enregistrer : les codes EPSG deviennent utilisables directement dans proj4', () => {
-  const p = proj4
-  enregistrer(p)
-  for (const pt of fixture.points) {
-    const code = ZONES[pt.zone - 1].code
-    const [lon, lat] = p(code, 'EPSG:4326').forward([pt.x, pt.y])
-    assert.ok(metres(lon, lat, pt.lonRetour, pt.latRetour) < 0.0001, pt.nom)
-  }
-  assert.ok(p.defs(MERCHICH_GEOGRAPHIQUE.code))
-  assert.ok(p.defs('EPSG:32629'))
+test('enregistrer ajoute les huit définitions à l’instance fournie et la retourne', () => {
+  const p = { registre: new Map(), defs(code, definition) { this.registre.set(code, definition) } }
+  assert.equal(enregistrer(p), p)
+  assert.deepEqual([...p.registre], [
+    ...ZONES.map(z => [z.code, z.definition]),
+    [MERCHICH_GEOGRAPHIQUE.code, MERCHICH_GEOGRAPHIQUE.definition],
+    ...[28, 29, 30].map(f => [`EPSG:${32600 + f}`, `+proj=utm +zone=${f} +ellps=WGS84 +datum=WGS84 +units=m +no_defs`])
+  ])
 })
 
 test('les définitions sont figées', () => {

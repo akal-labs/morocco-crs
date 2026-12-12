@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as follows."
-title: maroc-geodesie
+title: morocco-crs
+abstract: "Morocco coordinate reference systems: Lambert Morocco zones I–IV (Nord Maroc, Sud Maroc…) ↔ WGS 84, UTM, DMS — offline, zero-dependency JavaScript"
 version: 0.1.0
 type: software
 authors:

@@ -6,11 +6,11 @@ import {
 
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 
-const AIDE = `maroc-geodesie ${version} : conversion Lambert Merchich <-> WGS 84
+const AIDE = `morocco-crs ${version} : conversion Lambert Merchich <-> WGS 84
 
 Usage
-  maroc-geodesie <zone> <X> <Y>              Lambert Merchich (mètres) vers WGS 84
-  maroc-geodesie --inverse <zone|auto> <lon> <lat>   WGS 84 vers Lambert Merchich
+  morocco-crs <zone> <X> <Y>              Lambert Merchich (mètres) vers WGS 84
+  morocco-crs --inverse <zone|auto> <lon> <lat>   WGS 84 vers Lambert Merchich
 
 Zone : 1 à 4, I à IV, ou code EPSG (26191, 26192, 26194, 26195). « auto » (avec --inverse) la choisit par latitude.
 Longitude puis latitude : degrés décimaux ou DMS (33°18'00"N, "5 24 0 W", ...). Avec des lettres, l'ordre « N/S puis E/W » est reconnu aussi.
@@ -22,9 +22,9 @@ Options
   --aide      cette aide        --version   numéro de version
 
 Exemples
-  maroc-geodesie 26191 500000 300000
-  maroc-geodesie --inverse 26191 -5.4 33.3
-  maroc-geodesie --inverse auto "33°18'N" "5°24'W" --json
+  morocco-crs 26191 500000 300000
+  morocco-crs --inverse 26191 -5.4 33.3
+  morocco-crs --inverse auto "33°18'N" "5°24'W" --json
 
 Valeur nominale EPSG:1166 : 7 m, sans garantie sur le terrain. Avertissement hors emprise.
 Codes de sortie : 0 succès, 1 erreur de calcul ou de saisie, 2 usage incorrect.
@@ -91,7 +91,7 @@ try {
   principal(process.argv.slice(2))
 } catch (e) {
   if (e.usage) {
-    console.error(`${e.message}\nEssayez : maroc-geodesie --aide`)
+    console.error(`${e.message}\nEssayez : morocco-crs --aide`)
     process.exit(2)
   }
   if (e instanceof ErreurGeodesie) {
